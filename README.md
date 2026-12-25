@@ -8,7 +8,8 @@ released, with its software renderer. It is the sister of
 its port layer.
 
 > **Status: a first run, not released.** On the badge, in unattended runs:
-> the menu, level 1 at 800x480 at about 16 frames a second, music, scripted
+> the menu, level 1 at 800x480 at about 16 frames a second (41 at 400x240,
+> see "Screen resolution"), music, scripted
 > keys, and the way back to the launcher. No person has played this build.
 > [NOTES.md](NOTES.md) has the numbers and what nobody has tried. The films
 > are turned off. Network play is not supported.
@@ -35,6 +36,26 @@ Options, Sound & music.
 The game keeps its settings (`descent.cfg`), pilots and saved games in
 `/descent2`. Extra arguments for the engine go in `/descent2/d2x.ini`, one
 per line (for example `-sound11k` or `-lowmem`).
+
+## Screen resolution
+
+Options, Graphics, Screen resolution sets the size of the game's picture.
+The change is at once and is kept in `/descent2/descent.cfg`. The badge
+scales each size to its 800x480 panel. Measured on the badge in level 1
+(debug build, unattended runs):
+
+| Mode | On the panel | Scale | Menu (pilot list) | Level 1 | Game, a frame | Conversion | PSRAM free in the level | Lowest |
+|---|---|---|---|---|---|---|---|---|
+| 800x480 (default) | 800x480, full | 1.0 | 7.5 to 10.8 fps | 15.3 to 16.2 fps | 54 to 57 ms | 7.9 ms | 9.48 MB | 3.48 MB |
+| 640x480 | 640x480, bars left and right | 1.0 | 8.1 to 11.1 fps | 19.8 to 21.5 fps | 40 to 44 ms | 6.4 ms | 9.82 MB | 3.86 MB |
+| 400x240 | 800x480, full | 2.0 | 34 to 38 fps | 38.6 to 42.7 fps | 17 to 21 ms | 2.6 to 3.2 ms | 11.10 MB | 5.35 MB |
+| 320x240 | 640x480, bars left and right | 2.0 | 36 to 39 fps | 42.3 to 45.8 fps | 14 to 18 ms | 2.2 ms | 11.19 MB | 5.44 MB |
+| 320x200 | 760x475 | 2.375 | 37 to 43 fps | 43.6 to 46.0 fps | 12 to 15 ms | 1.8 ms | 11.25 MB | 5.51 MB |
+| 640x400 (custom values only) | 760x475 | 1.1875 | 21 to 26 fps | 21.1 to 23.3 fps | 37 to 42 ms | 5.5 ms | 10.29 MB | 4.55 MB |
+
+A first start uses 800x480. From 640x480 up the game uses its large fonts
+and menu art, below that the small ones of the 1996 low-resolution mode.
+"Use custom values" takes any size from 320x200 to 800x480.
 
 ## Controls
 

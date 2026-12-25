@@ -9,6 +9,10 @@ The producer's notebook. Newest facts win over the README.
 - No push, no GitHub repository, no tag, no store pull request: the owner's.
 - tanmatsu-descent is a released port of another session: read only.
 
+- 2026-12-25, on "800x480 at 16 fps or 640x480 at 20 fps": "Make resolution
+  selectable/changeable .. we have done that before". Done in b695ab1: the
+  player picks in Options, Graphics, Screen resolution.
+
 ## Decisions
 
 - **Own app, own repository** (`com.annejan.descent2`), made from
@@ -61,7 +65,89 @@ The producer's notebook. Newest facts win over the README.
 | 2 (701d7cf) | colour fonts remapped only when the palette changed. 2,217,088 bytes | On the badge: menus 13.6 fps. Crash at New game: `Allocation of 5157249 bytes failed`, PSRAM 1.0 MB free, abort (uncaught bad_alloc). The next start reported the crash and went to the launcher by itself. |
 | 3 (in 91934e3) | `PHYSFS_setBuffer` capped at 64 KB. 2,217,120 bytes | On the badge: **level 1 loaded and ran 35 s**, no crash; numbers below. 12 KB left of the 256 KB game stack. Played at 640x480: the first start without `descent.cfg` had fallen back from 1024x768 and saved that. |
 | 4 (91934e3) | game stack 640 KB; first start at 800x480 (`game.cpp` copy); `shot` in autorun saves the panel's picture. 2,217,680 bytes | On the badge, two runs: level 1 at 800x480, 15.7 to 16.6 fps, pictures saved and looked at. No crash. |
+| 6 and 7 (b695ab1) | resolution choice: list of five modes, custom values limited to the panel, mode switch allocates first. 2,217,792 bytes | On the badge, seven runs: each mode in the menu and in level 1, and one change of mode in the menu. Table in "Screen resolution". One of the seven runs ended with a fault inside the restart to the launcher (below). |
 | release | `RELEASE=1` of build 1: 2,052,336 bytes; `strings` finds no "autorun" | not run |
+
+## Screen resolution
+
+The player picks the size of the game's picture in Options, Graphics, Screen
+resolution: DXX-Rebirth's own menu. It lists what the SDL shim's
+`SDL_ListModes()` gives, the shim scales each to the panel with the PPA, and
+the choice is kept in `/sd/descent2/descent.cfg` (`ResolutionX`,
+`ResolutionY`, `AspectX`, `AspectY`). The change is at once when the menu
+closes (`apply_resolution()` calls `gr_set_mode()`): no restart.
+
+The earlier ports that did this: tanmatsu-descent (the same shim and list,
+never measured per mode), tanmatsu-duke3d (the game's own video mode menu fed
+from the shim's list, and "a mode switch allocates first, frees last",
+e571d6a), tanmatsu-lara (400x240 and 800x480 on F3). The skill's
+display.md, "Resolution, aspect and scale", has the pattern: render small by
+choice, whole-number scale where the engine takes any size (400x240).
+
+Measured on the badge, build 7 (b695ab1), debug build, level 1 of the first
+mission from the start to about 35 s of flying and shooting by script; one
+run of 90 s per mode. "Lowest" is the lowest free PSRAM of the whole run (the
+level load).
+
+| Mode | On the panel | Scale | Menu (pilot list) | Level 1 | Game, a frame | Conversion | PSRAM free in the level | Lowest |
+|---|---|---|---|---|---|---|---|---|
+| 800x480 (default) | 800x480, full | 1.0 | 7.5 to 10.8 fps | 15.3 to 16.2 fps | 54 to 57 ms | 7.9 ms | 9.48 MB | 3.48 MB |
+| 640x480 | 640x480, bars left and right | 1.0 | 8.1 to 11.1 fps | 19.8 to 21.5 fps | 40 to 44 ms | 6.4 ms | 9.82 MB | 3.86 MB |
+| 400x240 | 800x480, full | 2.0 | 34 to 38 fps | 38.6 to 42.7 fps | 17 to 21 ms | 2.6 to 3.2 ms | 11.10 MB | 5.35 MB |
+| 320x240 | 640x480, bars left and right | 2.0 | 36 to 39 fps | 42.3 to 45.8 fps | 14 to 18 ms | 2.2 ms | 11.19 MB | 5.44 MB |
+| 320x200 | 760x475 | 2.375 | 37 to 43 fps | 43.6 to 46.0 fps | 12 to 15 ms | 1.8 ms | 11.25 MB | 5.51 MB |
+| 640x400 (custom values only) | 760x475 | 1.1875 | 21 to 26 fps | 21.1 to 23.3 fps | 37 to 42 ms | 5.5 ms | 10.29 MB | 4.55 MB |
+
+- From 400x240 down the frame rate ends at about 46 fps: the rest of each
+  frame is "waiting for the panel" (2 to 8 ms).
+- The game has two sets of fonts and menu art: large from 640x480 up
+  (`HIRESMODE`), small below, and it does not scale them. At 400x240,
+  320x240 and 320x200 the small set is doubled or more by the PPA, the size
+  of the 1996 game. At 640x400 the small set is shown at 1.19 times: hard to
+  read, so 640x400 is not in the list. "Use custom values" still takes it,
+  and any other size from 320x200 to 800x480; a larger one gets the game's
+  warning box and the old mode stays.
+- The menus are much faster below 640x480 (34 fps and more, against 8 to
+  11): the large menu art and fonts are the slow part.
+- The briefing before a level always sets 640x480 and the level sets the
+  chosen mode back (seen in every run, also at 800x480). So each run has two
+  mode switches; none failed.
+- Change in the menu, by script: from 800x480, Options, Graphics, Screen
+  resolution, 400x240 chosen, Esc. The log has "Picture 400x240 at 2.0000x"
+  2.5 s after the picture of the list, the menu went on at 400x240, a new
+  game loaded and ran at 42 fps, and `descent.cfg` on the card had
+  `ResolutionX=400`, `ResolutionY=240`, `AspectX=3`, `AspectY=5` after the
+  run. Pictures: build/modes/switch-1-list.png, switch-2-after.png.
+- Pictures of each mode (menu and level, saved before the scale step):
+  build/modes/*.png. Looked at: menu and level complete in each, HUD text
+  (shield, energy, score, weapons) in place, right colours.
+- The default stays 800x480. 400x240 is the candidate for a better first
+  impression: 2.6 times the frame rate (41 against 16 fps), the full panel,
+  a whole-number scale. Against it: a quarter of the pixels and the small
+  fonts and art. How it looks on the panel nobody has seen, so it is a
+  question for the owner and not changed here.
+- PC: not usable for the low modes. The host build's sdl12-compat writes
+  past its own texture in `SDL_UpdateRects()` when the briefing changes from
+  320x200 or 400x240 to 640x480 (valgrind: invalid write in
+  SDL12_compat.c:7541, block from `SetVideoModeImpl`), and glibc aborts.
+  Valgrind showed no error in the game's code up to there. 800x480 and
+  1024x768 ran on the PC before (SCOUT.md). The badge's own shim has no such
+  fault.
+- Not tried: the "Fullscreen" box in that menu, a custom value, a change of
+  mode during a level (F2), the cockpit views (F3) at the low modes, the map.
+
+### A fault inside the restart to the launcher (once in seven runs)
+
+The 320x240 run printed "AUTORUN done" and the next start reported: 'Store
+access fault' on core 1 in task 'autorun', MEPC 0x4ff182da
+(`Cache_WriteBack_All`, esp_rom_cache_writeback_esp32p4.c:65), RA
+`esp_restart_noos_inner`, MTVAL 0x3ff1009c, called from
+`dxx_tanmatsu_quit()` in the script's timer task. The badge came back to the
+launcher all the same; the next start only showed the crash report and did
+not run its script (the 320x200 run was done again). Not looked into. The
+timer task restarts while the game task still draws on the other core; a
+Quit from the menu restarts from the game task itself, and whether that can
+fault too is not known.
 
 ## On the badge
 
@@ -132,8 +218,11 @@ the tests, the owner's rule for today).
 - Install for you to play? The app was deleted from AppFS after the tests.
   `make install DEVICE=tanmatsu` (debug build, 34 pages) or `make install-sd`
   puts it back; the data is on the card.
-- 800x480 at 16 fps or 640x480 (4:3, bars left and right) at 20 fps as the
-  default? Now 800x480, as Descent.
+- Default resolution: now 800x480 at 16 fps, as Descent. 400x240 (doubled
+  to the full panel) runs at 41 fps. Look at both on the panel (Options,
+  Graphics, Screen resolution) and say which a fresh card should start with.
+- The fault inside the restart to the launcher, once in seven scripted runs
+  ("Screen resolution", last part): look into it before a release?
 - The menus run at 8 to 12 fps. Not profiled yet.
 - The films: try them (`robots-l.mvl` 5 MB for the briefings, the
   100 MB intro), or leave them out for good?
@@ -157,3 +246,8 @@ the tests, the owner's rule for today).
 - Descent II needs less texture RAM than Descent 1, not more: a 2.4 MB cache paged from one .pig per level set (`PIGGY_BUFFER_SIZE`, similar/main/piggy.cpp:173-179), where Descent 1 loads the whole .pig. Its sounds are the big part: descent2.s22 is 5.16 MB in RAM, `-sound11k` halves it. Source: SCOUT.md (malloc trace on the PC). Badge: no. Belongs: choosing.md.
 - A host scout of an SDL 1.2 game under Xvfb: `SDL_VIDEODRIVER=x11` (without it sdl12-compat could not set a video mode), keys with xdotool, pictures with ImageMagick `import -window root`; the game ignores SIGTERM, so `kill -9` by pid, or old copies keep writing the same log. Heap and frames without a debugger (ptrace_scope 1 refuses gdb attach): an LD_PRELOAD library that counts `SDL_Flip`, prints `mallinfo2()` on SIGUSR1 and a backtrace for each allocation over 200 KB. Source: build/host/run/probe.c (not committed; copy in tools/host-probe.c). Badge: no. Belongs: diagnostics.md, "Test on the host first".
 - Sub-agents of one coordinator session share the MCP server's session: `badge_status` marks another worker's claim "(yours)", so a `badge_claim` could take over a sibling worker's badge. Check that no claim is held before claiming. Source: badge_status output, 2026-12-25. Badge: yes. Belongs: shared-badge.md.
+- DXX-Rebirth's SDL 1.2 "Screen resolution" menu is fed by `SDL_ListModes()` and applies at once, so a resolution choice needs no menu work: curate the shim's list. Per mode on the badge, Descent II level 1: 800x480 16 fps, 640x480 20 fps, 400x240 41 fps, 320x240 and 320x200 45 fps (the panel's wait is the limit from about 46 fps). List only modes whose text is readable: the game has large fonts from 640x480 up, small ones below, and does not scale them, so 640x400 shows the small set at 1.19 times. Source: components/dxx/port/sdl12_video.c `SDL_ListModes()` (b695ab1); NOTES.md "Screen resolution". Badge: yes. Belongs: display.md, "Resolution, aspect and scale" (a row for tanmatsu-descent2 in the table; tanmatsu-descent has the same list unmeasured).
+- Rebirth's "Use custom values" field takes any size from 320x200 up; one the shim refuses makes `gr_set_mode()` fall back to 640x480 and save that, without a message. Two text replacements in menu.cpp put the panel's size in the game's own check and warning box. Source: components/dxx/CMakeLists.txt, menu.cpp copy (b695ab1). Badge: no (built, the box was not opened in a run). Belongs: symptoms/5-picture.md.
+- Descent II's briefing sets 640x480 by itself and the level sets the chosen mode back: every new game is two mode switches, so the shim's `SDL_SetVideoMode()` must take a switch at any time (new pictures first, old ones freed last). Source: run logs "Picture 640x480" in each of seven runs; sdl12_video.c (b695ab1). Badge: yes. Belongs: display.md, "A mode switch allocates first, frees last".
+- sdl12-compat on the PC overruns its own texture when an SDL 1.2 game changes from a small mode to a larger one in a window (valgrind: invalid write in `SDL_UpdateRects`, SDL12_compat.c:7541), and glibc aborts with "corrupted double-linked list": it looks like a bug of the game. Run valgrind before reading the game's code, and test low modes on the badge. Source: build/host/run/vg.log (not committed). Badge: no. Belongs: diagnostics.md, "Test on the host first".
+- `bsp_device_restart_to_launcher()` called from a helper task on core 1 while the game task still draws: once in seven runs a 'Store access fault' in `Cache_WriteBack_All` under `esp_restart_noos_inner` (MTVAL 0x3ff1009c). The badge reached the launcher, but the next start of the app spent itself on the crash report and skipped its trigger script. Cause not found. Source: build/modes/320x200-log.txt first version, NOTES.md "A fault inside the restart". Badge: yes. Belongs: tanmatsu unattended.md (and exit.md if it shows in a normal quit).
