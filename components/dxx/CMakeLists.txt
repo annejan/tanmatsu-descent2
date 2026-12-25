@@ -215,7 +215,11 @@ dxx_patched_copy(similar/main/songs.cpp
     "#ifndef _WIN32\n" "#if !defined(_WIN32) && !DXX_TANMATSU_MIDI\n")
 # ... and offer "Built-in/Addon music" in the sound options.
 dxx_patched_copy(similar/main/menu.cpp
-    "#if DXX_USE_SDLMIXER || defined(_WIN32)\n" "#if DXX_USE_SDLMIXER || defined(_WIN32) || DXX_TANMATSU_MIDI\n")
+    "#if DXX_USE_SDLMIXER || defined(_WIN32)\n" "#if DXX_USE_SDLMIXER || defined(_WIN32) || DXX_TANMATSU_MIDI\n"
+    # Screen resolution menu, "Use custom values": the panel is the upper
+    # limit. A larger size made the game fall back to 640x480 without a word.
+    "resolution_width < 320 || resolution_height < 200" "resolution_width < 320 || resolution_height < 200 || resolution_width > 800 || resolution_height > 480"
+    "be at least 320x200" "be 320x200 to 800x480")
 
 # The default resolution is the panel's own 800x480 (5:3), not 1024x768,
 # which the badge does not have (the game then falls back to 640x480).

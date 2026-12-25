@@ -499,10 +499,15 @@ SDL_Rect** SDL_ListModes(SDL_PixelFormat* format, Uint32 flags)
 {
     (void)format;
     (void)flags;
+    // The game's "Screen resolution" menu shows this list. Each entry fits the
+    // panel, and its text is readable: the game has large fonts from 640x480
+    // up and small fonts below, and does not scale them. 640x400 is not in
+    // the list for that reason (small fonts at 1.19 times); "Use custom
+    // values" in the menu still takes it.
     static SDL_Rect modes[] = {
-        {0, 0, 800, 480}, {0, 0, 640, 480}, {0, 0, 640, 400}, {0, 0, 400, 240}, {0, 0, 320, 240}, {0, 0, 320, 200},
+        {0, 0, 800, 480}, {0, 0, 640, 480}, {0, 0, 400, 240}, {0, 0, 320, 240}, {0, 0, 320, 200},
     };
-    static SDL_Rect* list[] = {&modes[0], &modes[1], &modes[2], &modes[3], &modes[4], &modes[5], NULL};
+    static SDL_Rect* list[] = {&modes[0], &modes[1], &modes[2], &modes[3], &modes[4], NULL};
     return list;
 }
 
@@ -517,13 +522,18 @@ SDL_Surface* SDL_SetVideoMode(int width, int height, int bpp, Uint32 flags)
     if (display_ready) {
         display_present_wait();
     }
+    // The new pictures first, the old ones go last: a change of resolution
+    // that does not fit leaves the old mode as it was (tanmatsu-duke3d).
+    Uint16* fresh[2] = {display_alloc_buffer(width, height), display_alloc_buffer(width, height)};
+    if (fresh[0] == NULL || fresh[1] == NULL) {
+        heap_caps_free(fresh[0]);
+        heap_caps_free(fresh[1]);
+        SDL_SetError("Out of memory for a %dx%d picture", width, height);
+        return NULL;
+    }
     for (int i = 0; i < 2; i++) {
         heap_caps_free(pictures[i]);
-        pictures[i] = display_alloc_buffer(width, height);
-        if (pictures[i] == NULL) {
-            SDL_SetError("Out of memory for a %dx%d picture", width, height);
-            return NULL;
-        }
+        pictures[i] = fresh[i];
     }
     esp_err_t res = display_ready ? display_set_picture_size(width, height) : display_init(width, height);
     if (res != ESP_OK) {
