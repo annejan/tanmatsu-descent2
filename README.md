@@ -7,9 +7,11 @@ released, with its software renderer. It is the sister of
 [tanmatsu-descent](https://github.com/annejan/tanmatsu-descent) and shares
 its port layer.
 
-> **Status: a first run, not released.** See [NOTES.md](NOTES.md) for what
-> was measured on the badge and what nobody has tried. No person has played
-> this build. The films are turned off. Network play is not supported.
+> **Status: a first run, not released.** On the badge, in unattended runs:
+> the menu, level 1 at 800x480 at about 16 frames a second, music, scripted
+> keys, and the way back to the launcher. No person has played this build.
+> [NOTES.md](NOTES.md) has the numbers and what nobody has tried. The films
+> are turned off. Network play is not supported.
 
 ## Game data
 
@@ -143,8 +145,11 @@ report to the log of the next run. Add `RELEASE=1` to `make build` and
   git submodule), which Rebirth uses for all file access.
 - `port/dxx_prefix.h` is included before every engine source. The
   toolchain makes `int32_t` a `long`, and Rebirth expects an `int`.
-- `port/dxx_tanmatsu.cpp` starts the game on a task with a 256 KB stack in
+- `port/dxx_tanmatsu.cpp` starts the game on a task with a 640 KB stack in
   PSRAM. When the game exits, the badge returns to the launcher.
+- `port/fonts_tanmatsu.cpp` keeps the menus from reading the fonts again on
+  every frame, and `dxx_tanmatsu.cpp` limits the engine's file buffers to
+  64 KB (they were as large as each file).
 - `linker.lf` puts the engine's static data in PSRAM.
 - `partition_tables/16M.csv` has one 3200K app slot: the app is larger than
   the template's 2048K slot, and the table only feeds the build's size

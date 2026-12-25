@@ -86,8 +86,14 @@ SCons for the host build).
    If both ports go on, the port layer should become one shared folder or
    submodule; noted in NOTES.md as an open question.
 
+## After the scout
+
+The badge runs are in NOTES.md, "On the badge": level 1 at 800x480 at 15.7
+to 16.6 frames a second with 9.5 MB of PSRAM free, after two fixes the PC
+could not show (fonts read again on every menu frame; file buffers as
+large as the files).
+
 ## Risks left
 
-- PSRAM in a level on the badge: to be measured (NOTES.md).
 - Levels of the other five texture sets, the films, saved games, the
   guide-bot, network play: not tried.
