@@ -10,6 +10,8 @@
 //   more     <ms> <key> [tap|down|up]: wait <ms> of input polling after the
 //            line before, then send the key. Keys: enter esc up down left
 //            right space ctrl alt tab, or one character (a to z, 0 to 9).
+//            <ms> shot: save the picture on the panel as shot<n>.raw
+//            (tools/shot2png.py).
 
 #pragma once
 

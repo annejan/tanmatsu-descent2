@@ -31,8 +31,9 @@ static const char TAG[] = "descent2";
 int main(int argc, char* argv[]);
 
 // The renderer recurses through the level's segments; the stack lives in
-// PSRAM.
-#define GAME_STACK_SIZE (256 * 1024)
+// PSRAM. Descent II used 244 KB of it when it loaded level 1 (Descent 1
+// has 256 KB): 12 KB were left.
+#define GAME_STACK_SIZE (640 * 1024)
 
 static TaskHandle_t game_handle = nullptr;
 
@@ -148,6 +149,20 @@ extern "C" [[noreturn]] void __wrap_exit(int status)
     dxx_tanmatsu_quit();
     for (;;) {
     }
+}
+
+// Rebirth gives every file it opens for reading a buffer as large as the
+// file (PHYSFSX_openReadBuffered(), common/misc/physfsx.cpp). Descent II
+// keeps the level's .pig file open (4.9 MB) and reads the 5.2 MB sound file
+// that way: with those buffers the first new game ran out of PSRAM on the
+// badge. 64 KB is enough to make the card's reads large (linked with
+// -Wl,--wrap=PHYSFS_setBuffer).
+struct PHYSFS_File;
+extern "C" int __real_PHYSFS_setBuffer(PHYSFS_File* handle, unsigned long long size);
+extern "C" int __wrap_PHYSFS_setBuffer(PHYSFS_File* handle, unsigned long long size)
+{
+    constexpr unsigned long long limit = 64 * 1024;
+    return __real_PHYSFS_setBuffer(handle, size > limit ? limit : size);
 }
 
 // Demo recordings carry a description of the build (similar/main/newdemo.cpp,

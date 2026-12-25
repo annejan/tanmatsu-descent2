@@ -45,14 +45,21 @@ The producer's notebook. Newest facts win over the README.
   `console_read`, `badgelink_mode`, `badge_release`.
 - Three other port sessions share the badge (Cannon Fodder, Hexen II, RCT).
 - This session's sub-agents share one MCP session: `badge_status` shows
-  another worker's claim as "(yours)". Claim only when no claim is held.
+  another worker's claim as "(yours)". The coordinator's rule: `badge_status`
+  before every claim and every badge step; claim only on "claim: free";
+  15 minutes at most; leave the badge in BadgeLink mode.
+- The owner, through the coordinator: delete `com.annejan.descent2` from
+  AppFS after each round of tests (AppFS is shared by six workers), and
+  install again for the next. The files in `/sd/descent2` stay.
 
 ## Build list
 
 | Build | What | Result |
 |---|---|---|
 | host | d2x with SCons on the PC | level 1 drawn; SCOUT.md |
-| 1 | first badge build: d2x sources, `/sd/descent2`, bank 6, autorun, 3200K slot | see "On the badge" |
+| 1 (e387649) | first badge build: d2x sources, `/sd/descent2`, bank 6, autorun, 3200K slot. 2,216,816 bytes, 34 pages | On the badge: starts, title music plays (bank 6), menus at 1.3 fps (790 ms a frame), the scripted keys never came (their clock counts at most 100 ms a poll), left by itself after 80 s. No crash. |
+| 2 (701d7cf) | colour fonts remapped only when the palette changed. 2,217,088 bytes | see "On the badge" |
+| release | `RELEASE=1` of build 1: 2,052,336 bytes; `strings` finds no "autorun" | not run |
 
 ## On the badge
 

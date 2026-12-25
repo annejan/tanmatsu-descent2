@@ -22,6 +22,7 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "sdl12_tanmatsu.h"
 #include "sdlog.h"
 
 static char const TAG[] = "autorun";
@@ -31,6 +32,7 @@ static char const TAG[] = "autorun";
 #define MARKER  DXX_DATA_DIR "/autorun-running.txt"
 
 #define MAX_STEPS 96
+#define SYM_SHOT  (-1)  // not a key: save the picture on the panel
 typedef struct {
     uint32_t wait_ms;
     int      sym;
@@ -116,6 +118,10 @@ void autorun_begin(void)
         if (sscanf(line, "%u %15s %7s", &ms, key, how) < 2) {
             continue;
         }
+        if (strcmp(key, "shot") == 0) {
+            add_step(ms, SYM_SHOT, true);
+            continue;
+        }
         const int sym = sym_of(key);
         if (sym == SDLK_UNKNOWN) {
             ESP_LOGW(TAG, "AUTORUN unknown key '%s'", key);
@@ -163,6 +169,15 @@ bool autorun_next_key(int* sym, bool* down)
         return false;
     }
     waited_ms = 0;
+    if (steps[next_step].sym == SYM_SHOT) {
+        static int shots;
+        char       path[48];
+        snprintf(path, sizeof(path), DXX_DATA_DIR "/shot%d.raw", ++shots);
+        sdl12_video_dump(path);
+        last_us = esp_timer_get_time();  // the write is not polling time
+        next_step++;
+        return false;
+    }
     *sym      = steps[next_step].sym;
     *down     = steps[next_step].down;
     if (*down) {
