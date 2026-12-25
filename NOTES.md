@@ -13,6 +13,31 @@ The producer's notebook. Newest facts win over the README.
   selectable/changeable .. we have done that before". Done in b695ab1: the
   player picks in Options, Graphics, Screen resolution.
 
+- 2026-12-26, after playing (below): "default .. it was great". The default
+  resolution stays 800x480.
+
+## Playtest by the owner
+
+2026-12-26, about 00:45, on the badge: the debug build of 25 December 18:24
+(the code of 6dbbcaa), at the default 800x480. The owner's words:
+
+> Descent II sounds, looks .. plays great with mouse and controller .. might
+> have been some light blue flashes
+
+and on the resolution: "default .. it was great".
+
+Verified by a person with that: the picture on the panel, the sound, play
+with a USB mouse and a USB controller, 800x480 as the default.
+
+The light blue flashes: seen, most likely the game's own pickup flash, not
+confirmed. The game adds to the palette on a weapon pickup
+(`PALETTE_FLASH_ADD(7,14,21)`) and on a force field (`(0,0,60)`); the owner
+did not say when the flashes came.
+
+Not covered by this playtest, as far as the owner said: the badge's own
+keyboard, Load, the films, levels past the ones played, the release binary,
+the other resolutions on the panel, a change of mode during a level.
+
 ## Decisions
 
 - **Own app, own repository** (`com.annejan.descent2`), made from
@@ -124,8 +149,9 @@ level load).
 - The default stays 800x480. 400x240 is the candidate for a better first
   impression: 2.6 times the frame rate (41 against 16 fps), the full panel,
   a whole-number scale. Against it: a quarter of the pixels and the small
-  fonts and art. How it looks on the panel nobody has seen, so it is a
-  question for the owner and not changed here.
+  fonts and art. The owner played at 800x480 and called it great
+  (2026-12-26): the default stays. Nobody has looked at 400x240 on the
+  panel.
 - PC: not usable for the low modes. The host build's sdl12-compat writes
   past its own texture in `SDL_UpdateRects()` when the briefing changes from
   320x200 or 400x240 to 640x480 (valgrind: invalid write in
@@ -189,11 +215,12 @@ throughout.
 The release build is as fast as the debug build: the log costs nothing that
 shows.
 
-Still unverified after this round: everything a person sees or hears on the
-panel (picture, sound, keys by hand), Load, the films, other texture sets
-(only level 1 ran), USB input, the real release binary run on the badge (the
-measured one is the same code plus the script), a change of mode during a
-level, the cause of the restart fault.
+Still unverified after this round and the owner's playtest of 2026-12-26
+(which verified picture, sound, USB mouse and USB controller): the badge's
+own keyboard by hand, Load, the films, other texture sets (the script ran
+only level 1), the real release binary run on the badge (the measured one is
+the same code plus the script), a change of mode during a level, the cause
+of the restart fault.
 
 Left on the card by the tests: `player.sg0` (the save of the test pilot
 "player").
@@ -245,7 +272,8 @@ task's part grows with the pixels (41 to 54 ms).
 Not tried on the badge: the release build, a start on an empty folder with
 build 4, Quit from the menu, saved games, levels past the start of level 1,
 the other five texture sets, the films, the guide-bot, USB mouse and
-gamepad, network play.
+gamepad, network play. (Later: the test round of 25 December and the owner's
+playtest covered several of these; see those sections.)
 
 What build 1 and 2 taught, both on the badge:
 
@@ -267,9 +295,10 @@ the tests, the owner's rule for today).
 - Install for you to play? The app was deleted from AppFS after the tests.
   `make install DEVICE=tanmatsu` (debug build, 34 pages) or `make install-sd`
   puts it back; the data is on the card.
-- Default resolution: now 800x480 at 16 fps, as Descent. 400x240 (doubled
-  to the full panel) runs at 41 fps. Look at both on the panel (Options,
-  Graphics, Screen resolution) and say which a fresh card should start with.
+- Default resolution: closed. 800x480 stays ("default .. it was great",
+  2026-12-26). 400x240 at 41 fps is a choice in the menu.
+- The light blue flashes of the playtest: when do they come? On a pickup or
+  at a force field they are the game's own.
 - The fault inside the restart to the launcher was seen once and not again
   in 30 tries; a fix on a guess is in. Enough for a release?
 - The menus run at 8 to 12 fps. Not profiled yet.

@@ -7,12 +7,14 @@ released, with its software renderer. It is the sister of
 [tanmatsu-descent](https://github.com/annejan/tanmatsu-descent) and shares
 its port layer.
 
-> **Status: a first run, not released.** On the badge, in unattended runs:
+> **Status: played once, not released.** The owner played it on the badge at
+> 800x480 with a USB mouse and a controller: picture, sound and play are
+> good. On the badge, in unattended runs:
 > the menu, level 1 at 800x480 at about 16 frames a second (41 at 400x240,
 > see "Screen resolution"), music, scripted
 > keys, a save, Quit from the menu, ten minutes in level 1 without a crash,
-> and the way back to the launcher. No person has played this build.
-> [NOTES.md](NOTES.md) has the numbers and what nobody has tried. The films
+> and the way back to the launcher.
+> [NOTES.md](NOTES.md) has the numbers and what nobody has tried yet. The films
 > are turned off. Network play is not supported.
 
 ## Game data
