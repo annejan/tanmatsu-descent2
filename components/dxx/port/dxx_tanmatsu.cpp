@@ -4,6 +4,9 @@
 // Starts DXX-Rebirth on its own task and gives it a way out.
 
 #include "dxx_tanmatsu.h"
+#include "autorun.h"
+#include "display.h"
+#include "esp_system.h"
 
 #include "crashlog.h"
 #include "sdlog.h"
@@ -127,19 +130,63 @@ extern "C" void dxx_tanmatsu_start(void)
 #endif
 }
 
-extern "C" void dxx_tanmatsu_quit(void)
+// esp_restart() resets the other core where it stands and then writes the
+// cache's registers. With the game task in the middle of a PPA call on that
+// core (palette conversion, a cache write-back inside), the restart ended in
+// a 'Store access fault' in Cache_WriteBack_All(), once in seven runs. So:
+// no task of the port draws when the restart comes.
+static void stop_drawing()
 {
-    ESP_LOGI(TAG, "Quitting to the launcher");
+    if (game_handle != nullptr && xTaskGetCurrentTaskHandle() != game_handle) {
+        // Not inside a critical section, so not inside a cache operation.
+        vTaskSuspend(game_handle);
+        for (int i = 0; i < 50 && eTaskGetState(game_handle) != eSuspended; i++) {
+            vTaskDelay(1);
+        }
+    }
+    display_stop();
+    // A PPA job that the stopped game task waits for runs to its end. No
+    // log line from here on: the game task may hold the lock of stdout.
+    vTaskDelay(pdMS_TO_TICKS(30));
+}
+
+static void quit(bool careful, bool to_launcher)
+{
     usb_hid_stop();
     fflush(stdout);
     fflush(stderr);
     fsync(fileno(stderr));  // stderr.txt: FAT writes the size only now
     sdlog_stop();
-    bsp_device_restart_to_launcher();
+    if (careful) {
+        stop_drawing();
+    }
+    if (to_launcher) {
+        bsp_device_restart_to_launcher();
+    } else {
+        esp_restart();  // the launcher's choice of app stays: this app starts again
+    }
     for (;;) {
         vTaskDelay(portMAX_DELAY);
     }
 }
+
+extern "C" void dxx_tanmatsu_quit(void)
+{
+    ESP_LOGI(TAG, "Quitting to the launcher");
+#ifndef DXX_RELEASE
+    autorun_end();
+#endif
+    quit(true, true);
+}
+
+#ifndef DXX_RELEASE
+// For the exit test of autorun.c: restart into this app again, with or
+// without the care above.
+extern "C" void dxx_tanmatsu_restart_test(bool careful)
+{
+    quit(careful, false);
+}
+#endif
 
 // The game calls exit() when it is done or gives up. On the badge that means
 // going back to the launcher (linked with -Wl,--wrap=exit).

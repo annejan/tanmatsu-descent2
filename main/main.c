@@ -153,7 +153,13 @@ void app_main(void) {
     crashlog_report_stall();
     sdlog_flush();
 #endif
-    if (crashed) {
+#ifndef DXX_RELEASE
+    // The exit test goes on after a fault: that is what it counts.
+    const bool exit_test = autorun_exit_loop(crashed);
+#else
+    const bool exit_test = false;
+#endif
+    if (crashed && !exit_test) {
         // This run only reports the crash of the previous one (crashlog.c).
         remove(DXX_DATA_DIR "/autorun-running.txt");  // an unattended run that crashed (autorun.c)
         sdlog_stop();

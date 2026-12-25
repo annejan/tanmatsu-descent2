@@ -26,6 +26,14 @@ extern "C" {
 /// not finish: it goes back to the launcher.
 void autorun_begin(void);
 
+/// The app leaves for the launcher: an unattended run is over.
+void autorun_end(void);
+
+/// The exit test: with /sd/descent2/exitloop.txt on the card this start is one
+/// of a row of starts that each restart into the app (autorun.c). `crashed`:
+/// the start reports a crash of the run before. True when this start is one.
+bool autorun_exit_loop(bool crashed);
+
 /// From SDL_PumpEvents(): the next scripted key that is due, as an SDL 1.2
 /// key symbol. False when there is none.
 bool autorun_next_key(int* sym, bool* down);

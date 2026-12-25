@@ -31,7 +31,7 @@ static char const TAG[] = "autorun";
 #define DONE    DXX_DATA_DIR "/autorun-done.txt"
 #define MARKER  DXX_DATA_DIR "/autorun-running.txt"
 
-#define MAX_STEPS 96
+#define MAX_STEPS 256
 #define SYM_SHOT  (-1)  // not a key: save the picture on the panel
 typedef struct {
     uint32_t wait_ms;
@@ -52,8 +52,12 @@ static int sym_of(const char* name)
     } names[] = {
         {"enter", SDLK_RETURN}, {"esc", SDLK_ESCAPE}, {"up", SDLK_UP},       {"down", SDLK_DOWN},
         {"left", SDLK_LEFT},    {"right", SDLK_RIGHT}, {"space", SDLK_SPACE}, {"ctrl", SDLK_LCTRL},
-        {"alt", SDLK_LALT},     {"tab", SDLK_TAB},
+        {"alt", SDLK_LALT},     {"tab", SDLK_TAB},     {"backspace", SDLK_BACKSPACE},
     };
+    unsigned f = 0;
+    if (sscanf(name, "f%u", &f) == 1 && f >= 1 && f <= 12 && name[1] != '\0') {
+        return SDLK_F1 + (int)f - 1;
+    }
     for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); i++) {
         if (strcmp(name, names[i].name) == 0) {
             return names[i].sym;
@@ -86,27 +90,16 @@ static void timer_task(void* arg)
     vTaskDelete(NULL);
 }
 
-void autorun_begin(void)
+// Reads a script: its name, the seconds, the key steps. False: no such file.
+static bool read_script(const char* path, char* name, size_t name_size)
 {
-    struct stat st;
-    if (stat(MARKER, &st) == 0) {
-        // The run before crashed or hung and the app started again: do not
-        // sit in the menu with nobody at the badge.
-        remove(MARKER);
-        ESP_LOGW(TAG, "AUTORUN the run before did not finish: back to the launcher");
-        ESP_LOGI(TAG, "AUTORUN done");
-        sdlog_stop();
-        bsp_device_restart_to_launcher();
-        for (;;) {
-            vTaskDelay(portMAX_DELAY);
-        }
-    }
-    FILE* f = fopen(TRIGGER, "r");
+    FILE* f = fopen(path, "r");
     if (f == NULL) {
-        return;
+        return false;
     }
-    char name[48] = "", line[64];
-    if (fgets(name, sizeof(name), f) != NULL) {
+    char line[64];
+    name[0] = '\0';
+    if (fgets(name, (int)name_size, f) != NULL) {
         name[strcspn(name, "\r\n")] = '\0';
     }
     if (fgets(line, sizeof(line), f) == NULL || sscanf(line, "%u", &run_seconds) != 1) {
@@ -135,13 +128,110 @@ void autorun_begin(void)
         }
     }
     fclose(f);
+    return true;
+}
+
+// The exit test. LOOP holds "<starts left> <how> <seconds>": each start
+// writes down how the exit before it went, counts down, runs for the seconds
+// and restarts into this app again (the launcher's choice of app stays).
+// how: "old" restarts from this file's task while the game draws, "new" stops
+// the drawing first as dxx_tanmatsu_quit() does, "game" and "gameold" do the
+// same two from the game task, as Quit in the menu does.
+#define LOOP     DXX_DATA_DIR "/exitloop.txt"
+#define LOOP_LOG DXX_DATA_DIR "/exitloop-log.txt"
+#define LOOP_KEYS DXX_DATA_DIR "/exitloop-keys.txt"
+
+static char          loop_how[12];
+static volatile bool loop_quit_in_game;
+
+static void loop_task(void* arg)
+{
+    (void)arg;
+    vTaskDelay(pdMS_TO_TICKS(run_seconds * 1000u));
+    if (strncmp(loop_how, "game", 4) == 0) {
+        loop_quit_in_game = true;  // autorun_next_key(), on the game task
+        vTaskDelete(NULL);
+    }
+    dxx_tanmatsu_restart_test(strcmp(loop_how, "old") != 0);
+}
+
+void autorun_end(void)
+{
+    // The game left by itself (Quit in the menu) before the time was up: the
+    // run did finish.
+    if (active) {
+        remove(MARKER);
+    }
+}
+
+bool autorun_exit_loop(bool crashed)
+{
+    FILE* f = fopen(LOOP, "r");
+    if (f == NULL) {
+        return false;
+    }
+    unsigned left = 0, seconds = 12;
+    if (fscanf(f, "%u %11s %u", &left, loop_how, &seconds) < 2) {
+        left = 0;
+    }
+    fclose(f);
+    FILE* log = fopen(LOOP_LOG, "a");
+    if (log != NULL) {
+        fprintf(log, "%u left, %s: the exit before this start %s\n", left, loop_how, crashed ? "FAULTED" : "was clean");
+        fclose(log);
+    }
+    ESP_LOGI(TAG, "EXITLOOP %u left, %s: the exit before this start %s", left, loop_how,
+             crashed ? "FAULTED" : "was clean");
+    if (left == 0) {
+        remove(LOOP);
+        ESP_LOGI(TAG, "EXITLOOP done");
+        sdlog_stop();
+        bsp_device_restart_to_launcher();
+        for (;;) {
+            vTaskDelay(portMAX_DELAY);
+        }
+    }
+    f = fopen(LOOP, "w");
+    if (f != NULL) {
+        fprintf(f, "%u %s %u\n", left - 1, loop_how, seconds);
+        fclose(f);
+    }
+    // Keys for each start of the row, to restart from inside a level.
+    char name[48];
+    if (read_script(LOOP_KEYS, name, sizeof(name))) {
+        active = true;
+    }
+    run_seconds = seconds;
+    xTaskCreatePinnedToCore(loop_task, "autorun", 4096, NULL, 3, NULL, 1);
+    return true;
+}
+
+void autorun_begin(void)
+{
+    struct stat st;
+    if (stat(MARKER, &st) == 0) {
+        // The run before crashed or hung and the app started again: do not
+        // sit in the menu with nobody at the badge.
+        remove(MARKER);
+        ESP_LOGW(TAG, "AUTORUN the run before did not finish: back to the launcher");
+        ESP_LOGI(TAG, "AUTORUN done");
+        sdlog_stop();
+        bsp_device_restart_to_launcher();
+        for (;;) {
+            vTaskDelay(portMAX_DELAY);
+        }
+    }
+    char name[48];
+    if (!read_script(TRIGGER, name, sizeof(name))) {
+        return;
+    }
     // Before the run: a crash must not start the same run again.
     remove(DONE);
     rename(TRIGGER, DONE);
     if (run_seconds == 0) {
         return;
     }
-    f = fopen(MARKER, "w");
+    FILE* f = fopen(MARKER, "w");
     if (f != NULL) {
         fclose(f);
     }
@@ -156,6 +246,9 @@ bool autorun_next_key(int* sym, bool* down)
     // most 100 ms a poll: a long load does not use up the waits.
     static int64_t  last_us;
     static uint32_t waited_ms;
+    if (loop_quit_in_game) {
+        dxx_tanmatsu_restart_test(strcmp(loop_how, "gameold") != 0);
+    }
     if (!active || next_step >= n_steps) {
         return false;
     }
