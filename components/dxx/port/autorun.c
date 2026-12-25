@@ -3,9 +3,10 @@
 //
 // Unattended test runs: see autorun.h.
 
-#ifndef DXX_RELEASE
-
 #include "autorun.h"
+
+#ifdef DXX_AUTORUN
+
 
 #include <SDL.h>
 
@@ -76,11 +77,56 @@ static void add_step(uint32_t wait_ms, int sym, bool down)
     }
 }
 
+// The frame rate of the run, in windows of 5 s: a release build has no log.
+#define RESULT      DXX_DATA_DIR "/autorun-result.txt"
+#define MAX_WINDOWS 160
+static uint16_t window_fps10[MAX_WINDOWS];  // frames a second, times 10
+static uint32_t window_psram_kb[MAX_WINDOWS];
+static int      n_windows;
+
+void autorun_frame(void)
+{
+    static int64_t start_us;
+    static int     frames;
+    if (!active) {
+        return;
+    }
+    const int64_t now = esp_timer_get_time();
+    if (start_us == 0) {
+        start_us = now;
+    }
+    frames++;
+    if (now - start_us >= 5000000 && n_windows < MAX_WINDOWS) {
+        window_fps10[n_windows]    = (uint16_t)(frames * 10000000LL / (now - start_us));
+        window_psram_kb[n_windows] = (uint32_t)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024);
+        n_windows++;
+        frames   = 0;
+        start_us = now;
+    }
+}
+
+static void write_result(void)
+{
+    FILE* f = fopen(RESULT, "w");
+    if (f == NULL) {
+        return;
+    }
+    fprintf(f, "after %u s: internal %u free, PSRAM %u free (lowest %u)\n", run_seconds,
+            (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL), (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM),
+            (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM));
+    for (int i = 0; i < n_windows; i++) {
+        fprintf(f, "window %d: %u.%u fps, PSRAM %u KB free\n", i + 1, window_fps10[i] / 10, window_fps10[i] % 10,
+                (unsigned)window_psram_kb[i]);
+    }
+    fclose(f);
+}
+
 // Its own task: the app leaves on time from any loop of the engine.
 static void timer_task(void* arg)
 {
     (void)arg;
     vTaskDelay(pdMS_TO_TICKS(run_seconds * 1000u));
+    write_result();
     ESP_LOGI(TAG, "AUTORUN time is up after %u s: internal %u free, PSRAM %u free (lowest %u)", run_seconds,
              (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL), (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM),
              (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM));
@@ -266,7 +312,9 @@ bool autorun_next_key(int* sym, bool* down)
         static int shots;
         char       path[48];
         snprintf(path, sizeof(path), DXX_DATA_DIR "/shot%d.raw", ++shots);
+#ifndef DXX_RELEASE
         sdl12_video_dump(path);
+#endif
         last_us = esp_timer_get_time();  // the write is not polling time
         next_step++;
         return false;
@@ -280,4 +328,4 @@ bool autorun_next_key(int* sym, bool* down)
     return true;
 }
 
-#endif  // DXX_RELEASE
+#endif  // DXX_AUTORUN

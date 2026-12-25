@@ -17,6 +17,12 @@ RELEASE ?= 0
 ifeq ($(RELEASE), 1)
 VARIANT := -release
 VARIANT_SDKCONFIG := ;sdkconfigs/release
+# RELEASE_TEST=1: the release build with the unattended runs of
+# port/autorun.c, to measure it; never the build to publish.
+RELEASE_TEST ?= 0
+ifeq ($(RELEASE_TEST), 1)
+VARIANT := -release-test
+endif
 endif
 IDF_VERSION ?= v6.0.2
 BUILD ?= build/$(DEVICE)$(VARIANT)
@@ -47,7 +53,7 @@ else
 $(error "Descent II only runs on the ESP32-P4 badges: DEVICE=tanmatsu")
 endif
 
-IDF_PARAMS := -B $(BUILD) -DDEVICE=$(DEVICE) -DSDKCONFIG_DEFAULTS="$(SDKCONFIG_DEFAULTS)" -DSDKCONFIG=$(SDKCONFIG) -DIDF_TARGET=$(IDF_TARGET) -DFAT=$(FAT) -DDXX_RELEASE=$(RELEASE)
+IDF_PARAMS := -B $(BUILD) -DDEVICE=$(DEVICE) -DSDKCONFIG_DEFAULTS="$(SDKCONFIG_DEFAULTS)" -DSDKCONFIG=$(SDKCONFIG) -DIDF_TARGET=$(IDF_TARGET) -DFAT=$(FAT) -DDXX_RELEASE=$(RELEASE) -DDXX_RELEASE_TEST=$(RELEASE_TEST)
 
 #####
 

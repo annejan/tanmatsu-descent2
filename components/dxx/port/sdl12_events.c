@@ -658,7 +658,7 @@ void SDL_PumpEvents(void)
                 break;
         }
     }
-#ifndef DXX_RELEASE
+#ifdef DXX_AUTORUN
     {
         int  sym;
         bool down;

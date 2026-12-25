@@ -136,18 +136,67 @@ level load).
 - Not tried: the "Fullscreen" box in that menu, a custom value, a change of
   mode during a level (F2), the cockpit views (F3) at the low modes, the map.
 
-### A fault inside the restart to the launcher (once in seven runs)
+### A fault inside the restart to the launcher (once, not seen again)
 
 The 320x240 run printed "AUTORUN done" and the next start reported: 'Store
 access fault' on core 1 in task 'autorun', MEPC 0x4ff182da
-(`Cache_WriteBack_All`, esp_rom_cache_writeback_esp32p4.c:65), RA
-`esp_restart_noos_inner`, MTVAL 0x3ff1009c, called from
-`dxx_tanmatsu_quit()` in the script's timer task. The badge came back to the
-launcher all the same; the next start only showed the crash report and did
-not run its script (the 320x200 run was done again). Not looked into. The
-timer task restarts while the game task still draws on the other core; a
-Quit from the menu restarts from the game task itself, and whether that can
-fault too is not known.
+(`Cache_WriteBack_All`, esp_rom_cache_writeback_esp32p4.c:65, the first
+write to a cache register), RA `esp_restart_noos_inner`, MTVAL 0x3ff1009c
+(`CACHE_SYNC_MAP_REG`), called from `dxx_tanmatsu_quit()` in the script's
+timer task. The badge came back to the launcher all the same; the next start
+only showed the crash report and did not run its script.
+
+`esp_restart_noos()` resets and stalls the other core where it stands and
+then writes the cache's registers. The game task on that core spends part of
+each frame in a PPA call (palette conversion) with a cache write-back
+inside, and the present task does the same on core 1. The guess: the reset
+came in the middle of such an operation. Not proven.
+
+**Not reproduced** (the test round, below): 30 restarts the old way gave no
+fault. **The fix is in all the same** (370d1ce): `dxx_tanmatsu_quit()` stops
+the game task when another task asks for the restart, takes the present
+task's token so that no picture is in work, waits 30 ms and restarts. 20
+restarts with it gave no fault and no hang, and so did a Quit from the menu.
+With a fault seen once in 37 old-way restarts, 20 clean ones do not show
+that the fix works: only that it does no harm.
+
+## The test round of 2026-12-25, evening (nobody at the badge)
+
+Builds: debug 370d1ce plus the test aids of the commit after it; the release
+build with the test script (`RELEASE=1 RELEASE_TEST=1`, 2,056,864 bytes).
+
+| Test | Result | Evidence |
+|---|---|---|
+| Restart fault, reproduce: 20 restarts the old way from the 320x240 menu, 10 from inside level 1 (flying) | **not reproduced**: 0 faults in 30 | build/round3/exitloop-old.txt, exitloop-old-level.txt |
+| Restart with the fix: 20 restarts from the 320x240 menu | passed: 0 faults, no hang | build/round3/exitloop-new.txt |
+| Quit from the main menu by scripted keys | passed: "Descent II returned 0", "Quitting to the launcher", launcher back | console |
+| A start after that Quit | passed: clean start, no crash report | console |
+| Fresh settings (`descent.cfg` deleted before the start) | passed: "Picture 800x480", level 1 at 16 fps, the new `descent.cfg` has 800x480, aspect 5:3 | console, build/round3/fresh-descent.cfg |
+| Custom value 1024x768 in the resolution menu | passed: the game's warning box "Entered resolution must be 320x200 to 800x480", "Revert to 800x480"; no mode change, `descent.cfg` still 800x480 | build/round3/box-2.png, box-3.png |
+| Release build, level 1 at 800x480 | passed: 15.3 to 16.7 fps, PSRAM 9.3 MB free in the level (lowest 3.54 MB) | build/round3/release-800x480.txt |
+| Release build, level 1 at 400x240 | passed: 40.6 to 42.9 fps, PSRAM 10.9 MB free (lowest 5.41 MB) | build/round3/release-400x240.txt |
+| Soak: 9.5 minutes in level 1 at 800x480, scripted flying and firing (score 1300, shield 100 to 42) | passed: no crash, no failed allocation | build/round3/soak-log.txt |
+| Save in the level (Alt+F2, Enter, Enter) | passed: the Save game list on the picture, `player.sg0` on the card | build/round3/soak-3.png |
+| Load (Alt+F3) | **not shown**: the picture after it has less shield than at the save | build/round3/soak-6.png |
+
+Soak numbers (debug build): frame rate 10.6 to 20.4 fps in windows of 5 s,
+about 15 on average, the same in the first and the last minutes. Free PSRAM
+9.464 MB at 70 s, 9.465 MB at 560 s: flat, no leak (lowest of the run
+3.48 MB, at the level load). Game stack: 405 KB of 640 KB left through the
+flight, 373 KB after the save and load keys. Internal RAM 45 KB free
+throughout.
+
+The release build is as fast as the debug build: the log costs nothing that
+shows.
+
+Still unverified after this round: everything a person sees or hears on the
+panel (picture, sound, keys by hand), Load, the films, other texture sets
+(only level 1 ran), USB input, the real release binary run on the badge (the
+measured one is the same code plus the script), a change of mode during a
+level, the cause of the restart fault.
+
+Left on the card by the tests: `player.sg0` (the save of the test pilot
+"player").
 
 ## On the badge
 
@@ -221,8 +270,8 @@ the tests, the owner's rule for today).
 - Default resolution: now 800x480 at 16 fps, as Descent. 400x240 (doubled
   to the full panel) runs at 41 fps. Look at both on the panel (Options,
   Graphics, Screen resolution) and say which a fresh card should start with.
-- The fault inside the restart to the launcher, once in seven scripted runs
-  ("Screen resolution", last part): look into it before a release?
+- The fault inside the restart to the launcher was seen once and not again
+  in 30 tries; a fix on a guess is in. Enough for a release?
 - The menus run at 8 to 12 fps. Not profiled yet.
 - The films: try them (`robots-l.mvl` 5 MB for the briefings, the
   100 MB intro), or leave them out for good?
@@ -251,3 +300,8 @@ the tests, the owner's rule for today).
 - Descent II's briefing sets 640x480 by itself and the level sets the chosen mode back: every new game is two mode switches, so the shim's `SDL_SetVideoMode()` must take a switch at any time (new pictures first, old ones freed last). Source: run logs "Picture 640x480" in each of seven runs; sdl12_video.c (b695ab1). Badge: yes. Belongs: display.md, "A mode switch allocates first, frees last".
 - sdl12-compat on the PC overruns its own texture when an SDL 1.2 game changes from a small mode to a larger one in a window (valgrind: invalid write in `SDL_UpdateRects`, SDL12_compat.c:7541), and glibc aborts with "corrupted double-linked list": it looks like a bug of the game. Run valgrind before reading the game's code, and test low modes on the badge. Source: build/host/run/vg.log (not committed). Badge: no. Belongs: diagnostics.md, "Test on the host first".
 - `bsp_device_restart_to_launcher()` called from a helper task on core 1 while the game task still draws: once in seven runs a 'Store access fault' in `Cache_WriteBack_All` under `esp_restart_noos_inner` (MTVAL 0x3ff1009c). The badge reached the launcher, but the next start of the app spent itself on the crash report and skipped its trigger script. Cause not found. Source: build/modes/320x200-log.txt first version, NOTES.md "A fault inside the restart". Badge: yes. Belongs: tanmatsu unattended.md (and exit.md if it shows in a normal quit).
+- `esp_restart()` without `bsp_device_restart_to_launcher()` starts the same app again (the launcher's choice of app in the RTC memory stays): a file with a count on the card gives a row of unattended starts and exits in one `app_start`, 16 s each, and each start writes how the exit before it went (the crash record). 50 restarts took 15 minutes of badge time and 6 tool calls. Source: components/dxx/port/autorun.c `autorun_exit_loop()` (370d1ce). Badge: yes. Belongs: tanmatsu unattended.md.
+- A fault seen once in 7 runs was not seen in 30 tries made to reproduce it (20 from the menu, 10 from inside a level). Say "not reproduced", keep the fix that the code reading points to, and do not report clean runs with the fix as proof. Source: NOTES.md "A fault inside the restart". Badge: yes. Belongs: playtest.md (unattended runs, what a clean run shows).
+- A release build has no console and no log, so an unattended run of it shows nothing. A third build variant (`RELEASE=1 RELEASE_TEST=1`: the release sdkconfig and `DXX_RELEASE`, plus only the trigger script) that writes frame rates in windows of 5 s and the heap to a file on the card gave the release's numbers: the same as the debug build (16 fps at 800x480, 42 at 400x240). `strings` on the real release still finds no "autorun". Source: Makefile, components/dxx/port/autorun.h `DXX_AUTORUN`, autorun.c `autorun_frame()`. Badge: yes. Belongs: tanmatsu unattended.md, release.md.
+- A Quit from the game's own menu before the script's time is up left the run's marker file, and the next start went back to the launcher as "the run before did not finish". Remove the marker in the quit function. Source: dxx_tanmatsu.cpp `dxx_tanmatsu_quit()`, autorun.c `autorun_end()`. Badge: yes (the start after the Quit ran). Belongs: tanmatsu unattended.md.
+- `badge_status` once gave no answer for 1800 s (the MCP call's limit) while another worker held the badge: half an hour of a turn lost. Do not put it in the same message as a step that must not wait. Source: this session, about 17:15. Badge: yes. Belongs: shared-badge.md.

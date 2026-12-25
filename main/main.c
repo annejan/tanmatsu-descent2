@@ -153,7 +153,7 @@ void app_main(void) {
     crashlog_report_stall();
     sdlog_flush();
 #endif
-#ifndef DXX_RELEASE
+#ifdef DXX_AUTORUN
     // The exit test goes on after a fault: that is what it counts.
     const bool exit_test = autorun_exit_loop(crashed);
 #else
@@ -167,7 +167,7 @@ void app_main(void) {
         return;
     }
 
-#ifndef DXX_RELEASE
+#ifdef DXX_AUTORUN
     // Before anything that waits for a key: an unattended run leaves on time.
     autorun_begin();
 #endif

@@ -17,6 +17,13 @@
 
 #include <stdbool.h>
 
+// Unattended runs are a debugging aid: not in a release build. RELEASE=1
+// RELEASE_TEST=1 builds the release with them (and nothing else of the
+// debug build), to measure the build that players get.
+#if !defined(DXX_RELEASE) || defined(DXX_RELEASE_TEST)
+#define DXX_AUTORUN 1
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -37,6 +44,10 @@ bool autorun_exit_loop(bool crashed);
 /// From SDL_PumpEvents(): the next scripted key that is due, as an SDL 1.2
 /// key symbol. False when there is none.
 bool autorun_next_key(int* sym, bool* down);
+
+/// One picture went to the panel. The run's frame rates, in windows of 5 s,
+/// are written to /sd/descent2/autorun-result.txt when the time is up.
+void autorun_frame(void);
 
 #ifdef __cplusplus
 }

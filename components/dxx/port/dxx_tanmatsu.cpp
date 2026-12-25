@@ -173,13 +173,13 @@ static void quit(bool careful, bool to_launcher)
 extern "C" void dxx_tanmatsu_quit(void)
 {
     ESP_LOGI(TAG, "Quitting to the launcher");
-#ifndef DXX_RELEASE
+#ifdef DXX_AUTORUN
     autorun_end();
 #endif
     quit(true, true);
 }
 
-#ifndef DXX_RELEASE
+#ifdef DXX_AUTORUN
 // For the exit test of autorun.c: restart into this app again, with or
 // without the care above.
 extern "C" void dxx_tanmatsu_restart_test(bool careful)

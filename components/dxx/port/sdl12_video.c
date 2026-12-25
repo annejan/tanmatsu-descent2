@@ -23,6 +23,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "autorun.h"
 #include "display.h"
 #include "driver/ppa.h"
 #include "esp_cache.h"
@@ -416,6 +417,9 @@ int SDL_Flip(SDL_Surface* s)
 #endif
     draw_cursor(pictures[back], screen->w, screen->h);
     display_present_async(pictures[back]);
+#ifdef DXX_AUTORUN
+    autorun_frame();
+#endif
     back ^= 1;
     screen->pixels = pictures[back];
 #ifndef DXX_RELEASE
