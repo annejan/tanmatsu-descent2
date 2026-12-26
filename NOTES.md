@@ -302,8 +302,10 @@ the tests, the owner's rule for today).
 - The camera showed only black (dark room) and a release build has no
   console, so the session could not see the menu itself. Not knowing of
   the owner's Quit, it ran `badge_recover` with `rom_reset`: both cores
-  were in ROM code (cpu0 pc 0x4fc00f36, cpu1 pc 0x4fc00b18). Whether that
-  was the launcher or the restart is not known.
+  were in ROM code (cpu0 pc 0x4fc00f36, cpu1 pc 0x4fc00b18). The owner
+  said after: "it came back", the launcher by itself. So a Quit of the
+  release build by a person reached the launcher, and the silent console
+  was the launcher, not the exit fault. The `rom_reset` was not needed.
 - New in this build and not tested on the badge: after a panic or a
   watchdog reset the release build goes to the launcher instead of
   starting the game again (`crashlog.h`, the reset reason).
