@@ -290,6 +290,26 @@ descent2.s11, descent2.s22 and all six .pig files (46.4 MB), a pilot
 "player", `descent.cfg` at 800x480. The app is not in AppFS (deleted after
 the tests, the owner's rule for today).
 
+## Release 0.1.0 (2026-12-26)
+
+- Authority: the owner's words "tiem for a release to app repo", relayed
+  by the coordinator session.
+- The release build (ae7fe9a, 2,053,344 bytes, 32 AppFS pages, `strings`
+  finds no "autorun" or "exitloop") was installed over the debug build at
+  01:10 and started. The owner was at the badge, saw it start ("descent 2
+  started") and quit it by hand ("I quit the game"): on the badge, by a
+  person. Nobody played a level with this build yet.
+- The camera showed only black (dark room) and a release build has no
+  console, so the session could not see the menu itself. Not knowing of
+  the owner's Quit, it ran `badge_recover` with `rom_reset`: both cores
+  were in ROM code (cpu0 pc 0x4fc00f36, cpu1 pc 0x4fc00b18). Whether that
+  was the launcher or the restart is not known.
+- New in this build and not tested on the badge: after a panic or a
+  watchdog reset the release build goes to the launcher instead of
+  starting the game again (`crashlog.h`, the reset reason).
+- Icons: drawn by `tools/mkicon.py` (a wire tunnel and the numeral II),
+  CC0-1.0, no game artwork.
+
 ## Open questions for the owner
 
 - Install for you to play? The app was deleted from AppFS after the tests.
@@ -336,3 +356,5 @@ the tests, the owner's rule for today).
 - `badge_status` once gave no answer for 1800 s (the MCP call's limit) while another worker held the badge: half an hour of a turn lost. Do not put it in the same message as a step that must not wait. Source: this session, about 17:15. Badge: yes. Belongs: shared-badge.md.
 - The same three faults were in the released tanmatsu-descent 0.1.1, measured on the badge at 800x480 with the owner's installed game: (1) whole-file PhysicsFS buffers: PSRAM free 8.61 MB in the menu and 8.54 MB in level 1; with the 64 KB cap 14.50 and 14.43 MB (5.9 MB more). (2) the colour fonts read again each frame: menus at 4 to 6 fps (150 to 300 ms of game time a frame); with the check 18 to 23 fps. (3) the game stack: 15.7 KB left of 256 KB after the load of level 1; 278 KB left of 512 KB. A fault found in a port made from a sibling is a fault to look for in the sibling. Source: tanmatsu-descent branch fixes-0.1.2 (0b7d2a7), build/test/*-log.txt there. Badge: yes. Belongs: other-ports.md (tanmatsu-descent), storage-memory.md, symptoms/6-slow.md.
 - A test of an installed game with the owner's own files in its folder: copy `descent.cfg` and the pilot files aside with `fs_download` first, keep the script's trigger, result and pictures in another folder (`make build AUTORUN_DIR=/sd/<own folder>`), compare checksums after, put back what changed. Here nothing changed: the pilot files had the same md5 after three runs. Source: tanmatsu-descent 5a8fcb3, build/test/owner-*. Badge: yes. Belongs: tanmatsu unattended.md, shared-badge.md.
+- **A release build has no console and the camera needs light: have a way to see that it started.** The release check of Descent II 0.1.0 had only the microphone and the owner's word. A marker file written at the menu, or a light on in the room, would do. Source: NOTES.md "Release 0.1.0". Badge: yes. Belongs in: port-game `references/release.md`, "Run the release build itself on the badge".
+- **Ask the broker whether a person is at the badge before `badge_recover`.** The owner quit the app by hand during the session's own claim; the session read a silent console as a hang. Source: NOTES.md "Release 0.1.0". Badge: yes. Belongs in: port-game `references/shared-badge.md`.
