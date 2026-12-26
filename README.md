@@ -7,15 +7,19 @@ released, with its software renderer. It is the sister of
 [tanmatsu-descent](https://github.com/annejan/tanmatsu-descent) and shares
 its port layer.
 
-> **Status: played once, not released.** The owner played it on the badge at
-> 800x480 with a USB mouse and a controller: picture, sound and play are
-> good. On the badge, in unattended runs:
-> the menu, level 1 at 800x480 at about 16 frames a second (41 at 400x240,
-> see "Screen resolution"), music, scripted
-> keys, a save, Quit from the menu, ten minutes in level 1 without a crash,
-> and the way back to the launcher.
-> [NOTES.md](NOTES.md) has the numbers and what nobody has tried yet. The films
-> are turned off. Network play is not supported.
+> **Status: version 0.1.0, the first release.** Played on the badge by one
+> person at 800x480 with a USB mouse and a controller: picture, sound and
+> play are good. Tested with scripted keys on the badge: the menus, level 1
+> at each resolution (about 16 frames a second at 800x480, 41 at 400x240),
+> a save, Quit from the menu, ten minutes in level 1 without a crash.
+>
+> Known limits: the films are not played; loading a saved game was not
+> proven in the tests; only the first levels were played; network play is
+> not supported. In one of 37 scripted test runs of an earlier build the
+> badge reported a fault while it restarted to the launcher (it reached the
+> launcher all the same); the cause is not known.
+> [NOTES.md](NOTES.md) has the numbers and what nobody has tried yet, and
+> [CHANGELOG.md](CHANGELOG.md) the versions.
 
 ## Game data
 
@@ -118,6 +122,10 @@ so the app takes no AppFS space when it is not in use. `make uninstall-appfs`
 removes a copy that `make install` put in AppFS. `BIN=` uploads another
 binary, such as `descent2-tanmatsu.bin` from a release.
 
+The app is in the badge's app store (the launcher's Repository menu) as
+"Descent II"; each release also has `descent2-tanmatsu.bin` on its GitHub
+page.
+
 The debug build also runs unattended: `/sd/descent2/autorun.txt` holds a
 name, the seconds to run and scripted keys (`components/dxx/port/autorun.h`).
 
@@ -202,6 +210,7 @@ Some parts keep their own licence:
 | PPA driver (`components/esp_driver_ppa`, from ESP-IDF) | Apache-2.0 |
 | USB HID host (`components/badge_hid`, from konsool-HID) | MIT, and Unlicense OR CC0-1.0 |
 | Build scaffolding from tanmatsu-template | CC0-1.0 |
+| Icons (`metadata/icon*.png`, drawn by `tools/mkicon.py`) | CC0-1.0 |
 
 The project follows the [REUSE](https://reuse.software/) specification. Run
 `reuse --include-submodules lint` to check.

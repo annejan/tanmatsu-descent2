@@ -161,7 +161,9 @@ void app_main(void) {
 #endif
     if (crashed && !exit_test) {
         // This run only reports the crash of the previous one (crashlog.c).
+#ifdef DXX_AUTORUN
         remove(DXX_DATA_DIR "/autorun-running.txt");  // an unattended run that crashed (autorun.c)
+#endif
         sdlog_stop();
         bsp_device_restart_to_launcher();
         return;

@@ -15,8 +15,14 @@ extern "C" {
 #endif
 
 #ifdef DXX_RELEASE
-// A release build has none of this.
-static inline bool crashlog_pending(void) { return false; }
+// A release build has no crash record. It still must not start the game
+// again after a crash: a panic restarts the app, not the launcher, and a
+// crash at start-up would loop. main.c goes to the launcher on true.
+#include "esp_system.h"
+static inline bool crashlog_pending(void) {
+    const esp_reset_reason_t reason = esp_reset_reason();
+    return reason == ESP_RST_PANIC || reason == ESP_RST_INT_WDT || reason == ESP_RST_TASK_WDT || reason == ESP_RST_WDT;
+}
 static inline void crashlog_report(void) {}
 static inline void crashlog_report_stall(void) {}
 static inline void crashlog_watch(void) {}
