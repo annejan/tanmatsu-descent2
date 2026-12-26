@@ -123,7 +123,9 @@ removes a copy that `make install` put in AppFS. `BIN=` uploads another
 binary, such as `descent2-tanmatsu.bin` from a release.
 
 The app is in the badge's app store (the launcher's Repository menu) as
-"Descent II"; each release also has `descent2-tanmatsu.bin` on its GitHub
+"Descent II" (the store's
+[pull request 367](https://github.com/Nicolai-Electronics/app-repository/pull/367));
+each release also has `descent2-tanmatsu.bin` on its GitHub
 page.
 
 The debug build also runs unattended: `/sd/descent2/autorun.txt` holds a

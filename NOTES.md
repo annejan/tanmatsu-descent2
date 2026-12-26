@@ -309,6 +309,11 @@ the tests, the owner's rule for today).
 - New in this build and not tested on the badge: after a panic or a
   watchdog reset the release build goes to the launcher instead of
   starting the game again (`crashlog.h`, the reset reason).
+- Published: https://github.com/annejan/tanmatsu-descent2, tag `v0.1.0` on
+  0c0ae93, release with `descent2-tanmatsu.bin` from GitHub Actions
+  (2,053,280 bytes, SHA-256 06478ca6...e5a9ef7c). That CI binary did not run
+  on the badge; the local build of the same commit did. Store: pull request
+  367 to Nicolai-Electronics/app-repository, branch `add-descent2-0.1.0`.
 - Icons: drawn by `tools/mkicon.py` (a wire tunnel and the numeral II),
   CC0-1.0, no game artwork.
 
