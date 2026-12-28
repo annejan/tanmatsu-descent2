@@ -7,15 +7,17 @@ released, with its software renderer. It is the sister of
 [tanmatsu-descent](https://github.com/annejan/tanmatsu-descent) and shares
 its port layer.
 
-> **Status: version 0.1.0, the first release.** Played on the badge by one
+> **Status: version 0.1.1.** Version 0.1.0 was played on the badge by one
 > person at 800x480 with a USB mouse and a controller: picture, sound and
 > play are good. Tested with scripted keys on the badge: the menus, level 1
 > at each resolution (about 16 frames a second at 800x480, 41 at 400x240),
 > a save, Quit from the menu, ten minutes in level 1 without a crash.
 >
-> Known limits: the films are not played; loading a saved game was not
-> proven in the tests; only the first levels were played; network play is
-> not supported. In one of 37 scripted test runs of an earlier build the
+> New in 0.1.1, tested with scripted gamepad buttons: save, load and save
+> again in level 1, with the right picture in the list of saved games.
+>
+> Known limits: the films are not played; only the first levels were played;
+> network play is not supported. In one of 37 scripted test runs of an earlier build the
 > badge reported a fault while it restarted to the launcher (it reached the
 > launcher all the same); the cause is not known.
 > [NOTES.md](NOTES.md) has the numbers and what nobody has tried yet, and
@@ -96,7 +98,9 @@ Options, Controls. The mouse steers the ship and has a pointer in the menus.
 The gamepad is twin-stick: the right stick pitches and turns, the left
 stick slides left and right and is the throttle. Button 1 fires the primary
 weapon and button 2 the secondary. Assign the other buttons and the d-pad
-in Options, Controls, Customize joystick.
+in Options, Controls, Customize joystick. Start opens the menu in flight, as
+Esc does. In the menus the d-pad and the left stick move, button 1 chooses
+and button 2 goes back.
 
 To stop playing, choose Quit in the main menu: the badge then returns to the
 launcher. The power button also returns to the launcher.
@@ -128,8 +132,10 @@ The app is in the badge's app store (the launcher's Repository menu) as
 each release also has `descent2-tanmatsu.bin` on its GitHub
 page.
 
-The debug build also runs unattended: `/sd/descent2/autorun.txt` holds a
-name, the seconds to run and scripted keys (`components/dxx/port/autorun.h`).
+The debug build also runs unattended: `autorun.txt` holds a name, the seconds
+to run and scripted keys (`components/dxx/port/autorun.h`). With `make build
+AUTORUN_DIR=/sd/<folder>` that file, its results and the run's pilots and
+saved games are in a folder of their own.
 
 This is the debug build. It writes a log to `/sd/descent2/log.txt` and the
 engine's messages to `/sd/descent2/stderr.txt`. After a crash, it writes a
@@ -211,6 +217,7 @@ Some parts keep their own licence:
 | libADLMIDI component glue (`components/adlmidi`) | MIT |
 | PPA driver (`components/esp_driver_ppa`, from ESP-IDF) | Apache-2.0 |
 | USB HID host (`components/badge_hid`, from konsool-HID) | MIT, and Unlicense OR CC0-1.0 |
+| Letters of the message screens (`main/unscii_16.h`, from [unscii-16 by Viznut](http://viznut.fi/unscii/)) | CC0-1.0 |
 | Build scaffolding from tanmatsu-template | CC0-1.0 |
 | Icons (`metadata/icon*.png`, drawn by `tools/mkicon.py`) | CC0-1.0 |
 

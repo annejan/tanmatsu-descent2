@@ -339,8 +339,20 @@ the tests, the owner's rule for today).
   tanmatsu-port-kit), now that there are two?
 - Descent 3 is "also installed": not looked at here (another engine, GPU).
 
+## Release 0.1.1 (2026-12-28)
+
+Measured with a RELEASE_TEST build and a script of gamepad buttons (new game,
+save, load, save again), 112 s: 6727 refreshes, 0 late, the longest 16.7 ms.
+tanmatsu-descent 0.1.3, same changes: 6146 refreshes in 102 s, 0 late. The
+same Descent 1 test before the change of the cache setting had 25 late of
+4319. Quit by gamepad was reached in Descent 1's run, not in Descent II's.
+
 ## Lessons for the skill
 
+- `esp_cache_msync()` C2M over a whole picture holds the interrupts off in one critical section (about 1 ms); below chip revision 3 the panel's DMA is restarted from an interrupt at each refresh, and a late one is a light blue blink. `CONFIG_ESP_MM_CACHE_MSYNC_C2M_CHUNKED_OPS=y` with `..._MAX_LEN=0x4000` took Descent 1 from 25 late of 4319 refreshes to 0 of 6146. It did not help in tanmatsu-fallout (its NOTES.md, builds 10 and 11). Source: sdkconfigs/general, components/dxx/port/refresh_watch.c.
+- DXX-Rebirth's save picture was broken: `state_save_all_sub()` calls `render_frame(*cnv, ...)`, but the texture mapper draws in `grd_curcanv`. Set the current canvas around that call. The list of saves then scaled the picture for 640x480 only. Saves made before keep the broken picture. Source: components/dxx/CMakeLists.txt (state.cpp).
+- A menu row that leads to a part the port does not have is a crash that waits: the port starts no lwIP, and a socket opened from Multiplayer reaches `abort()` in `tcpip_send_msg_wait_sem` (read in the code, not seen on the badge). Take the row out. Source: components/dxx/CMakeLists.txt (menu.cpp).
+- A test script one button short walked into another menu, and the run without a result looked like a crash in save and load. Run the script on a PC build first, and look at a picture before each step that matters. Source: this file, Release 0.1.1.
 - DXX-Rebirth's SDL 1.2 `gr_palette_load()` ends with `gr_remap_color_fonts()`, which reads every colour font from the HOG again; the menus call it each frame. With Descent II's high-resolution fonts: 790 ms a frame, 1.3 fps. Remap only when `gr_palette` or the font objects changed: 13.6 fps. Source: components/dxx/port/fonts_tanmatsu.cpp, CMakeLists.txt (701d7cf). Badge: yes. Belongs: symptoms/6-slow.md.
 - `PHYSFSX_openReadBuffered()` (DXX-Rebirth common/misc/physfsx.cpp:46-49) sets a PhysicsFS buffer of the whole file's size, halving only when malloc fails. Descent II keeps its 4.9 MB .pig open and reads a 5.2 MB sound file: 3.4 MB of PSRAM free in the menu and `bad_alloc` at New game. `-Wl,--wrap=PHYSFS_setBuffer` with a 64 KB cap: 9.3 MB free in the menu, 9.5 to 10.2 MB in a level. tanmatsu-descent has the same buffers. Source: components/dxx/port/dxx_tanmatsu.cpp (91934e3). Badge: yes. Belongs: storage-memory.md.
 - Rebirth without a `descent.cfg` returns from `ReadConfigFile()` before it copies the default resolution to `Game_screen_mode` (1024x768 in game.cpp): the SDL shim refuses that, the game falls back to 640x480 and saves it. A patch of the default in config.cpp alone never shows on a fresh card; tanmatsu-descent has only that patch. Source: components/dxx/CMakeLists.txt, the game.cpp copy (91934e3); run 1 stderr.txt "Cannot set 1024x768". Badge: yes (the fallback); the fix was not run on an empty folder. Belongs: symptoms/5-picture.md.

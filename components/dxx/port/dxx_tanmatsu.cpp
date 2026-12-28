@@ -25,6 +25,7 @@
 #include <cerrno>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <ctime>
 #include <unistd.h>
 
@@ -43,21 +44,27 @@ static TaskHandle_t game_handle = nullptr;
 static void game_task(void* arg)
 {
     (void)arg;
-    // PhysicsFS takes the base directory from argv[0], and the game keeps
-    // its settings, pilots and saved games in $D1X_REBIRTH_HOME. Both are
-    // the data directory, which is also where the game looks for
-    // descent2.hog and the other game files.
-    setenv("D2X_REBIRTH_HOME", DXX_DATA_DIR "/", 1);
+    // The game writes its settings, pilots and saved games in the folder of
+    // argv[0], and looks there for descent2.hog and the other game files.
+    // (Upstream's D2X_REBIRTH_HOME is read on unix only, not on this chip.)
     // PhysicsFS needs a home directory, or PHYSFS_init() fails.
     setenv("HOME", DXX_DATA_DIR, 1);
-    static char arg0[] = DXX_DATA_DIR "/d2x-rebirth";
     // The films (*.mvl, 5 to 104 MB each) are not played yet: NOTES.md.
-    static char arg1[] = "-nomovies";
-    static char* argv[] = {arg0, arg1, nullptr};
+#if defined(DXX_AUTORUN) && defined(DXX_AUTORUN_DIR)
+    // A test leaves the player's pilots and saved games alone.
+    static const char* args[] = {DXX_AUTORUN_DIR "/d2x-rebirth", "-nomovies", "-notitles", "-hogdir", DXX_DATA_DIR};
+#else
+    static const char* args[] = {DXX_DATA_DIR "/d2x-rebirth", "-nomovies"};
+#endif
+    constexpr int argc = sizeof(args) / sizeof(args[0]);
+    static char*  argv[argc + 1];
+    for (int i = 0; i < argc; i++) {
+        argv[i] = strdup(args[i]);  // main() takes char*, not const
+    }
 
     ESP_LOGI(TAG, "Starting Descent II, data in %s", DXX_DATA_DIR);
     sdlog_flush();
-    int result = main(2, argv);
+    int result = main(argc, argv);
     ESP_LOGI(TAG, "Descent II returned %d", result);
     dxx_tanmatsu_quit();
 }

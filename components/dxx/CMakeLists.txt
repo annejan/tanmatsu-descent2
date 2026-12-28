@@ -38,7 +38,6 @@ set(common_srcs
     common/3d/points.cpp
     common/3d/rod.cpp
     common/3d/setup.cpp
-    common/arch/sdl/event.cpp
     common/arch/sdl/joy.cpp
     common/arch/sdl/key.cpp
     common/arch/sdl/mouse.cpp
@@ -71,7 +70,6 @@ set(common_srcs
 
 set(d2x_srcs
     d2x-rebirth/main/escort.cpp
-    d2x-rebirth/main/gamepal.cpp
     d2x-rebirth/main/movie.cpp
     d2x-rebirth/libmve/decoder16.cpp
     d2x-rebirth/libmve/decoder8.cpp
@@ -121,7 +119,6 @@ set(d2x_srcs
     similar/main/multibot.cpp
     similar/main/net_udp.cpp
     similar/main/newdemo.cpp
-    similar/main/newmenu.cpp
     similar/main/object.cpp
     similar/main/paging.cpp
     similar/main/physics.cpp
@@ -134,7 +131,6 @@ set(d2x_srcs
     similar/main/scores.cpp
     similar/main/segment.cpp
     similar/main/slew.cpp
-    similar/main/state.cpp
     similar/main/switch.cpp
     similar/main/terrain.cpp
     similar/main/texmerge.cpp
@@ -191,6 +187,15 @@ dxx_patched_copy(similar/arch/sdl/gr.cpp
     # (port/fonts_tanmatsu.cpp, declared in port/dxx_prefix.h).
     "gr_remap_color_fonts()" "::dxx_remap_color_fonts_if_changed()")
 
+# load_palette() reads the fonts again for the palette that it loads, but the
+# menus load that of their picture right after it. The check above then saw
+# the palette of the last frame, did nothing, and the letters kept the
+# colours of the wrong palette: brown and patchy in all menus before the
+# first game. Whoever draws calls gr_palette_load() first, which maps the
+# fonts, so nothing here (and 790 ms less for each submenu).
+dxx_patched_copy(d2x-rebirth/main/gamepal.cpp
+    "gr_remap_color_fonts()" "static_cast<void>(0)")
+
 # Descent 1's title cards fade through gr_fade_table, which only suits the
 # game palette: the Interplay and Parallax logos showed wrong colours. Fade
 # the palette instead (port/title_fade_tanmatsu.cpp). Full brightness is set
@@ -215,6 +220,11 @@ dxx_patched_copy(similar/main/songs.cpp
     "#ifndef _WIN32\n" "#if !defined(_WIN32) && !DXX_TANMATSU_MIDI\n")
 # ... and offer "Built-in/Addon music" in the sound options.
 dxx_patched_copy(similar/main/menu.cpp
+    # No Multiplayer row: the port starts no network, and the first socket
+    # that a page behind that row opened stopped the app.
+    "#if DXX_USE_UDP\n\topen_multiplayer_submenu," "#if 0\n\topen_multiplayer_submenu,"
+    "#if DXX_USE_UDP\n\tnm_set_item_menu(m[main_menu_item_index::open_multiplayer_submenu]" "#if 0\n\tnm_set_item_menu(m[main_menu_item_index::open_multiplayer_submenu]"
+    "#if DXX_USE_UDP\n\t\tcase main_menu_item_index::open_multiplayer_submenu:" "#if 0\n\t\tcase main_menu_item_index::open_multiplayer_submenu:"
     "#if DXX_USE_SDLMIXER || defined(_WIN32)\n" "#if DXX_USE_SDLMIXER || defined(_WIN32) || DXX_TANMATSU_MIDI\n"
     # Screen resolution menu, "Use custom values": the panel is the upper
     # limit. A larger size made the game fall back to 640x480 without a word.
@@ -233,6 +243,33 @@ dxx_patched_copy(similar/main/config.cpp
 # game fell back to 640x480 and saved that.
 dxx_patched_copy(similar/main/game.cpp
     "initial_large_game_screen_mode{1024, 768}" "initial_large_game_screen_mode{800, 480}")
+
+# The preview picture of a saved game. The texture mapper draws into the
+# current canvas, not into the one that render_frame() gets, so the picture
+# stayed empty and the scene landed on the screen.
+dxx_patched_copy(similar/main/state.cpp
+    "render_frame(*cnv, 0, window)"
+    "if (auto *const before = grd_curcanv) gr_set_current_canvas(*cnv), render_frame(*cnv, 0, window), gr_set_current_canvas(*before)"
+    # The list of saved games scaled that picture to 200x120 in a frame of
+    # 100x50: only its top left quarter showed.
+    "{i2f(THUMBNAIL_W * 2), i2f(THUMBNAIL_H * 24 / 10)}"
+    "{i2f(temp_canv->cv_bitmap.bm_w), i2f(temp_canv->cv_bitmap.bm_h)}"
+    # A save over a slot named "-empty-" gets the level's name too, see
+    # newmenu.cpp below.
+    "if (!existing_savegame_found && savegame_description)" "if (savegame_description)")
+
+# A save accepted without typing a name was called "-empty-", as a free slot
+# is: the prepared name ("Level 1") was overwritten with the row's text.
+dxx_patched_copy(similar/main/newmenu.cpp
+    "im.saved_text.copy_if(i.text)"
+    "if (d_stricmp(i.text, TXT_EMPTY)) im.saved_text.copy_if(i.text)")
+
+# A button that closes a window is turned into a key, and the window is gone
+# when that returns: do not ask it afterwards whether it is modal (a read of
+# freed memory).
+dxx_patched_copy(common/arch/sdl/event.cpp
+    "if (handled == window_event_result::deleted) // break away"
+    "if (handled != window_event_result::ignored) // break away")
 
 # New pilots fly with the keyboard, a USB gamepad and a USB mouse; on SDL 1.2
 # Rebirth turns only the keyboard on. Players can turn either off in
@@ -254,12 +291,13 @@ dxx_patched_copy(similar/main/kconfig.cpp
     "\t\t * the axes.\n\t\t */\n\t\t// Pitch up/down\n\t\t0x3,\n\t\t// Invert pitch\n\t\t0x1,\n\t\t// Turn left/right\n\t\t0x2,\n\t\t// Invert turn\n\t\t0x0,\n\t\t// Slide left/right\n\t\t0x0,\n\t\t// Invert slide left/right\n\t\t0x0,\n\t\t// Slide up/down\n\t\t0xff,\n\t\t// Invert slide up/down\n\t\t0x0,\n\t\t// Bank left/right\n\t\t0xff,\n\t\t// Invert bank left/right\n\t\t0x0,\n\t\t// Throttle\n\t\t0x1,")
 
 list(APPEND engine_srcs ${GEN}/kconfig.cpp ${GEN}/gr.cpp ${GEN}/songs.cpp ${GEN}/menu.cpp ${GEN}/config.cpp ${GEN}/titles.cpp
-    ${GEN}/playsave.cpp ${GEN}/game.cpp
+    ${GEN}/event.cpp ${GEN}/newmenu.cpp ${GEN}/state.cpp ${GEN}/playsave.cpp ${GEN}/game.cpp ${GEN}/gamepal.cpp
     # Uses Rebirth's headers, so it is built like the engine
     ${CMAKE_CURRENT_LIST_DIR}/port/music_tanmatsu.cpp
     ${CMAKE_CURRENT_LIST_DIR}/port/fps_tanmatsu.cpp
     ${CMAKE_CURRENT_LIST_DIR}/port/fonts_tanmatsu.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/port/title_fade_tanmatsu.cpp)
+    ${CMAKE_CURRENT_LIST_DIR}/port/title_fade_tanmatsu.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/port/pad_tanmatsu.cpp)
 
 set(port_srcs
     port/dxx_tanmatsu.cpp
@@ -272,6 +310,7 @@ set(port_srcs
     port/display.c
     port/audio.c
     port/autorun.c
+    port/refresh_watch.c
     port/crashlog.c
     port/sdlog.c
 )
@@ -280,7 +319,7 @@ idf_component_register(
     SRCS ${engine_srcs} ${port_srcs}
     INCLUDE_DIRS port
     PRIV_INCLUDE_DIRS shim ${R}/common/include ${R}/common/main ${R} ${R}/d2x-rebirth/main ${GEN}
-    PRIV_REQUIRES physfs adlmidi badge-bsp badge_hid bootloader_support esp_driver_i2s esp_netif lwip esp_lcd esp_driver_ppa esp_mm esp_timer
+    PRIV_REQUIRES physfs adlmidi badge-bsp badge_hid bootloader_support esp_driver_dma esp_driver_i2s esp_netif lwip esp_lcd esp_driver_ppa esp_mm esp_timer
     LDFRAGMENTS linker.lf
 )
 
@@ -331,7 +370,7 @@ set_property(SOURCE ${GEN}/kconfig.cpp APPEND PROPERTY COMPILE_OPTIONS
 set_property(SOURCE
     ${R}/similar/main/net_udp.cpp ${R}/similar/main/multi.cpp ${R}/similar/main/multibot.cpp
     ${R}/similar/main/newdemo.cpp ${R}/similar/main/kmatrix.cpp ${R}/similar/main/credits.cpp
-    ${R}/similar/main/newmenu.cpp ${R}/similar/main/scores.cpp ${R}/similar/main/state.cpp
+    ${GEN}/newmenu.cpp ${R}/similar/main/scores.cpp ${GEN}/state.cpp
     ${GEN}/menu.cpp ${GEN}/config.cpp ${GEN}/playsave.cpp ${GEN}/titles.cpp
     APPEND PROPERTY COMPILE_OPTIONS -Os)
 
@@ -341,9 +380,20 @@ target_compile_options(${COMPONENT_LIB} PRIVATE -O2)
 target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=exit")
 # A file buffer of 64 KB, not of the file's size (port/dxx_tanmatsu.cpp)
 target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=PHYSFS_setBuffer")
+# Unattended runs time the panel's refreshes (port/refresh_watch.c)
+if(NOT DXX_RELEASE OR DXX_RELEASE_TEST)
+    target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=dw_gdma_channel_enable_ctrl")
+endif()
 # Keep a crash report for the next run (port/crashlog.c)
 if(NOT DXX_RELEASE)
     target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=esp_panic_handler")
     # Time the OPL3 emulator for the log (port/music_tanmatsu.cpp)
     target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=_ZN5DBOPL7Handler11GenerateArrEPsPj")
+endif()
+
+# Unattended test runs (port/autorun.c) keep their files, and the game its
+# pilots and saves, in the game's folder, or in the one given with make build
+# AUTORUN_DIR=/sd/<folder>.
+if(DXX_AUTORUN_DIR)
+    set_property(SOURCE port/autorun.c port/dxx_tanmatsu.cpp APPEND PROPERTY COMPILE_DEFINITIONS "DXX_AUTORUN_DIR=\"${DXX_AUTORUN_DIR}\"")
 endif()

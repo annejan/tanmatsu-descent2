@@ -5,12 +5,17 @@ PORT ?= /dev/ttyACM0
 # Application metadata (see metadata/metadata.json)
 APP_SLUG ?= com.annejan.descent2
 APP_TITLE ?= Descent II
-APP_REVISION ?= 1
+APP_REVISION ?= 2
 APP_DIR ?= /int/apps/$(APP_SLUG)
 SD_APP_DIR ?= /sd/apps/$(APP_SLUG)
 APP_EXECUTABLE ?= descent2.bin
 
 # Build parameters
+# Test builds: the folder for the files of an unattended run
+# (port/autorun.c) and for that run's pilots and saves. Empty: the game's own
+# folder.
+AUTORUN_DIR ?=
+
 # RELEASE=1: no log, crash report or other debugging aids (sdkconfigs/release
 # and DXX_RELEASE in the code), in a build folder of its own.
 RELEASE ?= 0
@@ -53,7 +58,7 @@ else
 $(error "Descent II only runs on the ESP32-P4 badges: DEVICE=tanmatsu")
 endif
 
-IDF_PARAMS := -B $(BUILD) -DDEVICE=$(DEVICE) -DSDKCONFIG_DEFAULTS="$(SDKCONFIG_DEFAULTS)" -DSDKCONFIG=$(SDKCONFIG) -DIDF_TARGET=$(IDF_TARGET) -DFAT=$(FAT) -DDXX_RELEASE=$(RELEASE) -DDXX_RELEASE_TEST=$(RELEASE_TEST)
+IDF_PARAMS := -B $(BUILD) -DDEVICE=$(DEVICE) -DSDKCONFIG_DEFAULTS="$(SDKCONFIG_DEFAULTS)" -DSDKCONFIG=$(SDKCONFIG) -DIDF_TARGET=$(IDF_TARGET) -DFAT=$(FAT) -DDXX_RELEASE=$(RELEASE) -DDXX_RELEASE_TEST=$(RELEASE_TEST) -DDXX_AUTORUN_DIR=$(AUTORUN_DIR)
 
 #####
 

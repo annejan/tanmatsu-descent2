@@ -10,6 +10,8 @@
 //   more     <ms> <key> [tap|down|up]: wait <ms> of input polling after the
 //            line before, then send the key. Keys: enter esc up down left
 //            right space ctrl alt tab, or one character (a to z, 0 to 9).
+//            A gamepad's: pad1 to pad32, padstart, padup paddown padleft
+//            padright.
 //            <ms> shot: save the picture on the panel as shot<n>.raw
 //            (tools/shot2png.py).
 
@@ -28,10 +30,18 @@
 extern "C" {
 #endif
 
+/// autorun_next_key() gives these for a gamepad's buttons (from 0) and d-pad
+/// (SDL_HAT_* bits): above every SDL 1.2 key symbol.
+#define AUTORUN_PAD_BUTTON 0x1000
+#define AUTORUN_PAD_HAT    0x2000
+
 /// Reads the trigger file and starts the timer. Call once, with the SD log
 /// running, before the game starts. Does not return when the run before did
 /// not finish: it goes back to the launcher.
 void autorun_begin(void);
+
+/// This start only reports a crash: the unattended run that crashed is over.
+void autorun_clear(void);
 
 /// The app leaves for the launcher: an unattended run is over.
 void autorun_end(void);
