@@ -29,10 +29,14 @@ and on the resolution: "default .. it was great".
 Verified by a person with that: the picture on the panel, the sound, play
 with a USB mouse and a USB controller, 800x480 as the default.
 
-The light blue flashes: seen, most likely the game's own pickup flash, not
-confirmed. The game adds to the palette on a weapon pickup
-(`PALETTE_FLASH_ADD(7,14,21)`) and on a force field (`(0,0,60)`); the owner
-did not say when the flashes came.
+The light blue flashes: seen in a debug build. Its heartbeat asked for the
+largest free block every two seconds, which walks the heap with interrupts
+off; the same call made Descent 3's flashes. The release build has no
+heartbeat. The owner played the store's 0.1.0 on 2026-12-28 and, asked about
+the flashes, said "Yeah Descent2 was perfect". The debug build no longer makes
+the call; it has not run on a badge since. The game also has blue flashes of
+its own, on a weapon pickup (`PALETTE_FLASH_ADD(7,14,21)`) and on a force
+field (`(0,0,60)`).
 
 Not covered by this playtest, as far as the owner said: the badge's own
 keyboard, Load, the films, levels past the ones played, the release binary,
@@ -324,8 +328,6 @@ the tests, the owner's rule for today).
   puts it back; the data is on the card.
 - Default resolution: closed. 800x480 stays ("default .. it was great",
   2026-12-26). 400x240 at 41 fps is a choice in the menu.
-- The light blue flashes of the playtest: when do they come? On a pickup or
-  at a force field they are the game's own.
 - The fault inside the restart to the launcher was seen once and not again
   in 30 tries; a fix on a guess is in. Enough for a release?
 - The menus run at 8 to 12 fps. Not profiled yet.
