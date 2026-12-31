@@ -7,14 +7,19 @@ released, with its software renderer. It is the sister of
 [tanmatsu-descent](https://github.com/annejan/tanmatsu-descent) and shares
 its port layer.
 
-> **Status: version 0.1.1.** Version 0.1.0 was played on the badge by one
+> **Status: version 0.1.2.** Version 0.1.0 was played on the badge by one
 > person at 800x480 with a USB mouse and a controller: picture, sound and
 > play are good. Tested with scripted keys on the badge: the menus, level 1
 > at each resolution (about 16 frames a second at 800x480, 41 at 400x240),
 > a save, Quit from the menu, ten minutes in level 1 without a crash.
 >
-> New in 0.1.1, tested with scripted gamepad buttons: save, load and save
-> again in level 1, with the right picture in the list of saved games.
+> New in 0.1.2, **not run on the badge yet**: the game starts at the volume set
+> in the launcher, and a short press of a gamepad's d-pad or stick is not lost
+> in the menus. Tested on a PC.
+>
+> Version 0.1.1 was tested on the badge with scripted gamepad buttons: save,
+> load and save again in level 1, with the right picture in the list of saved
+> games.
 >
 > Known limits: the films are not played; only the first levels were played;
 > network play is not supported. In one of 37 scripted test runs of an earlier build the
@@ -86,7 +91,7 @@ The keys are Descent II's own (the guide-bot, afterburner and other keys new in 
 | R | Rear view |
 | Tab | Automap |
 | Esc | Menu |
-| Volume keys | Speaker volume |
+| Volume keys | Volume, until the game ends. It starts at the volume set in the launcher |
 | Purple diamond (F6) | Show or hide the frame rate |
 
 You can change all of them in Options, Controls.
@@ -142,6 +147,14 @@ engine's messages to `/sd/descent2/stderr.txt`. After a crash, it writes a
 report to the log of the next run. Add `RELEASE=1` to `make build` and
 `make install` for the release build, which leaves all that out.
 
+The tests on a PC need gcc and the components that a first `make build` gets:
+
+```sh
+test/run.sh
+```
+
+They check a gamepad's short presses and the launcher's volume.
+
 ## How it works
 
 - `components/dxx/rebirth` is DXX-Rebirth as a git submodule, without
@@ -160,9 +173,12 @@ report to the log of the next run. Add `RELEASE=1` to `make build` and
     events, and the USB mouse and gamepad into SDL 1.2 mouse and joystick
     events. `usb_hid.c` runs the USB host with `components/badge_hid`
     (konsool-HID's, as in tanmatsu-duke3d, changed so that it does not
-    fill the BSP's input queue).
+    fill the BSP's input queue and keeps the gamepad's last 16 changes, so
+    that a press shorter than a frame is not lost).
   - `sdl12_audio.c` converts the game's 22050 Hz 8-bit sound to the
     codec's 44100 Hz 16-bit stereo. `audio.c` sends it to the codec.
+    `tpk_audio_launcher.c` (from tanmatsu-port-kit) reads the launcher's
+    volume.
   - `sdl12_image.c` reads the PCX pictures of the title screens and
     briefings.
 - Rebirth plays its built-in HMP music through SDL_mixer, or on Windows
@@ -191,6 +207,10 @@ report to the log of the next run. Add `RELEASE=1` to `make build` and
   every frame, and `dxx_tanmatsu.cpp` limits the engine's file buffers to
   64 KB (they were as large as each file).
 - `linker.lf` puts the engine's static data in PSRAM.
+- There is no stall detector: nothing ends a game that hangs while the
+  interrupts still work. Then switch the badge off. ESP-IDF's interrupt
+  watchdog restarts the badge when the interrupts stand still for 300 ms.
+  After a crash the release goes back to the launcher.
 - `partition_tables/16M.csv` has one 3200K app slot: the app is larger than
   the template's 2048K slot, and the table only feeds the build's size
   check (the launcher loads up to 50 pages of 64K).
@@ -211,6 +231,7 @@ Some parts keep their own licence:
 | Tanmatsu port (`main/`, `components/dxx/port/`) | GPL-3.0-or-later |
 | `port/display.c`, `port/display.h` (from tanmatsu-lara) | MIT |
 | `port/sdlog.c`, `port/sdlog.h`, `port/audio.c`, `port/audio.h` (from tanmatsu-lara) | BSD-2-Clause |
+| `port/tpk_audio_launcher.c`, `port/tpk_audio_launcher.h` (from tanmatsu-port-kit) | BSD-2-Clause |
 | SDL 1.2 headers (`components/dxx/shim/`) | Zlib |
 | PhysicsFS (`components/physfs/physfs`) | Zlib |
 | libADLMIDI (`components/adlmidi/libADLMIDI`) | GPL-3.0-or-later, with parts under GPL-2.0-or-later, LGPL-2.1-or-later, MIT and BSL-1.0 |
@@ -218,6 +239,7 @@ Some parts keep their own licence:
 | PPA driver (`components/esp_driver_ppa`, from ESP-IDF) | Apache-2.0 |
 | USB HID host (`components/badge_hid`, from konsool-HID) | MIT, and Unlicense OR CC0-1.0 |
 | Letters of the message screens (`main/unscii_16.h`, from [unscii-16 by Viznut](http://viznut.fi/unscii/)) | CC0-1.0 |
+| Motion sensor driver (nicolaielectronics/bmi270, which the BSP brings with it; the game does not use it) | BSD-3-Clause |
 | Build scaffolding from tanmatsu-template | CC0-1.0 |
 | Icons (`metadata/icon*.png`, drawn by `tools/mkicon.py`) | CC0-1.0 |
 

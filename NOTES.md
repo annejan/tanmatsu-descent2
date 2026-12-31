@@ -347,6 +347,38 @@ tanmatsu-descent 0.1.3, same changes: 6146 refreshes in 102 s, 0 late. The
 same Descent 1 test before the change of the cache setting had 25 late of
 4319. Quit by gamepad was reached in Descent 1's run, not in Descent II's.
 
+## Release 0.1.2 (2026-12-31)
+
+The same changes as tanmatsu-descent 0.1.4. Not run on the badge yet.
+
+- **The volume.** Neither game ever saved one: the volume keys count until the
+  game ends. So there is no old default to move, and the start takes the
+  launcher's (`port/tpk_audio_launcher.c`, one file of tanmatsu-port-kit 0.4.0;
+  the ports do not use the kit). One percent is about 0.9 dB: at 70 the game is
+  about 27 dB softer than 0.1.1, which started at 100.
+- **How loud the game is by itself** (on a PC, at full volume, the game's own
+  sliders at their default 8): the music at -24 to -32 dBFS RMS over 90 s, with
+  peaks at -4 to -17; the effects at -15 to -16 in seconds of steady firing, with
+  peaks at -2.5. Descent 1: music -24 to -29, firing -11 to -16, peaks at 0.
+  Not measured on the badge.
+- **What was lost.** Keys, mouse clicks and a gamepad's buttons were kept, but
+  the d-pad and the left stick were read as they stood at each picture, and two
+  taps of one button between two pictures counted as one. Now badge_hid keeps
+  the last 16 changes and `pump_pad()` gives one a call. `event_flush()` had to
+  change for that: it stopped at the first look with fewer than 128 events.
+- **Older presses.** A press that waited more than half a second (a load) may
+  only let go of what is down. A press that opens a page leaves the rest to that
+  page's own `event_flush()`.
+- **No stall detector.** `crashlog_watch()` is in the code, but nothing calls it,
+  and a release does not have it. A hang with working interrupts stays until the
+  badge is switched off. The interrupt watchdog (300 ms) restarts the badge, and
+  this app then goes to the launcher. tanmatsu-descent's release has no such
+  check of the reset reason: it starts again.
+- `test/run.sh` runs the port's own USB and event code on a PC. The code of
+  0.1.1 fails 9 of its 15 checks. Both games also ran on a PC with the real
+  menus behind that code: quick taps, a new game, save, load and Quit, once with
+  the gamepad alone and once with the keys alone.
+
 ## Lessons for the skill
 
 - `esp_cache_msync()` C2M over a whole picture holds the interrupts off in one critical section (about 1 ms); below chip revision 3 the panel's DMA is restarted from an interrupt at each refresh, and a late one is a light blue blink. `CONFIG_ESP_MM_CACHE_MSYNC_C2M_CHUNKED_OPS=y` with `..._MAX_LEN=0x4000` took Descent 1 from 25 late of 4319 refreshes to 0 of 6146. It did not help in tanmatsu-fallout (its NOTES.md, builds 10 and 11). Source: sdkconfigs/general, components/dxx/port/refresh_watch.c.
