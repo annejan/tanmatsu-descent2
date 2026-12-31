@@ -349,7 +349,7 @@ same Descent 1 test before the change of the cache setting had 25 late of
 
 ## Release 0.1.2 (2026-12-31)
 
-The same changes as tanmatsu-descent 0.1.4. Not run on the badge yet.
+The same changes as tanmatsu-descent 0.1.4. On the badge, 2026-12-31, test build of 9ce4a4a, two scripts of 84 s, one with a simulated gamepad and one with the keys: volume 70 as in the launcher, 14 quick taps sent and all counted, 18 of 18 pictures right, 0 late refreshes, internal RAM 283 KB free after the game, PSRAM 3.5 MB free at least.
 
 - **The volume.** Neither game ever saved one: the volume keys count until the
   game ends. So there is no old default to move, and the start takes the

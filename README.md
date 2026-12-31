@@ -13,7 +13,7 @@ its port layer.
 > at each resolution (about 16 frames a second at 800x480, 41 at 400x240),
 > a save, Quit from the menu, ten minutes in level 1 without a crash.
 >
-> New in 0.1.2, **not run on the badge yet**: the game starts at the volume set
+> New in 0.1.2, tested by script and not by hand: the game starts at the volume set
 > in the launcher, and a short press of a gamepad's d-pad or stick is not lost
 > in the menus. Tested on a PC.
 >
