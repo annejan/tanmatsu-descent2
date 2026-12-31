@@ -375,7 +375,7 @@ The same changes as tanmatsu-descent 0.1.4. Not run on the badge yet.
   this app then goes to the launcher. tanmatsu-descent's release has no such
   check of the reset reason: it starts again.
 - `test/run.sh` runs the port's own USB and event code on a PC. The code of
-  0.1.1 fails 9 of its 15 checks. Both games also ran on a PC with the real
+  0.1.1 fails 9 of its 16 checks. Both games also ran on a PC with the real
   menus behind that code: quick taps, a new game, save, load and Quit, once with
   the gamepad alone and once with the keys alone.
 
