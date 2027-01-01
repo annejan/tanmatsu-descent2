@@ -7,11 +7,14 @@ released, with its software renderer. It is the sister of
 [tanmatsu-descent](https://github.com/annejan/tanmatsu-descent) and shares
 its port layer.
 
-> **Status: version 0.1.2.** Version 0.1.0 was played on the badge by one
+> **Status: version 0.1.3.** Version 0.1.0 was played on the badge by one
 > person at 800x480 with a USB mouse and a controller: picture, sound and
 > play are good. Tested with scripted keys on the badge: the menus, level 1
 > at each resolution (about 16 frames a second at 800x480, 41 at 400x240),
 > a save, Quit from the menu, ten minutes in level 1 without a crash.
+>
+> New in 0.1.3: reading or writing the SD card could fail when the badge's fast
+> memory was full; that is repaired. Checked on the badge by script, not by hand.
 >
 > New in 0.1.2, tested by script and not by hand: the game starts at the volume set
 > in the launcher, and a short press of a gamepad's d-pad or stick is not lost
@@ -232,6 +235,7 @@ Some parts keep their own licence:
 | `port/display.c`, `port/display.h` (from tanmatsu-lara) | MIT |
 | `port/sdlog.c`, `port/sdlog.h`, `port/audio.c`, `port/audio.h` (from tanmatsu-lara) | BSD-2-Clause |
 | `port/tpk_audio_launcher.c`, `port/tpk_audio_launcher.h` (from tanmatsu-port-kit) | BSD-2-Clause |
+| `port/cardtest.c`, `port/cardtest.h` (from tanmatsu-jazz2) | MIT |
 | SDL 1.2 headers (`components/dxx/shim/`) | Zlib |
 | PhysicsFS (`components/physfs/physfs`) | Zlib |
 | libADLMIDI (`components/adlmidi/libADLMIDI`) | GPL-3.0-or-later, with parts under GPL-2.0-or-later, LGPL-2.1-or-later, MIT and BSL-1.0 |

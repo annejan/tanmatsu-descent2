@@ -379,6 +379,17 @@ The same changes as tanmatsu-descent 0.1.4. On the badge, 2026-12-31, test build
   menus behind that code: quick taps, a new game, save, load and Quit, once with
   the gamepad alone and once with the keys alone.
 
+## Release 0.1.3 (2027-01-01)
+
+- One repair, no new features: `CONFIG_FATFS_ALLOC_PREFER_EXTRAM=y`. FatFs takes
+  a sector buffer of 512 bytes for each open file; with the main internal RAM
+  full it came out of the SPM, where the card's transfer is refused (0x106). Found
+  and proved in tanmatsu-jazz2 0.1.1.
+- A test script has a new step, `<ms> cardtest` (`port/cardtest.c`, debug build
+  only): it fills the internal RAM on purpose and writes and reads three files.
+  The log says PASS, FAIL or SHOWS NOTHING, with the buffer's address.
+- Still no stall detector and no crash record in the release build.
+
 ## Lessons for the skill
 
 - `esp_cache_msync()` C2M over a whole picture holds the interrupts off in one critical section (about 1 ms); below chip revision 3 the panel's DMA is restarted from an interrupt at each refresh, and a late one is a light blue blink. `CONFIG_ESP_MM_CACHE_MSYNC_C2M_CHUNKED_OPS=y` with `..._MAX_LEN=0x4000` took Descent 1 from 25 late of 4319 refreshes to 0 of 6146. It did not help in tanmatsu-fallout (its NOTES.md, builds 10 and 11). Source: sdkconfigs/general, components/dxx/port/refresh_watch.c.

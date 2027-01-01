@@ -5,7 +5,7 @@ PORT ?= /dev/ttyACM0
 # Application metadata (see metadata/metadata.json)
 APP_SLUG ?= com.annejan.descent2
 APP_TITLE ?= Descent II
-APP_REVISION ?= 3
+APP_REVISION ?= 4
 APP_DIR ?= /int/apps/$(APP_SLUG)
 SD_APP_DIR ?= /sd/apps/$(APP_SLUG)
 APP_EXECUTABLE ?= descent2.bin

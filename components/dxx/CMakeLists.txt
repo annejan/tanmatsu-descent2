@@ -316,6 +316,7 @@ set(port_srcs
     port/audio.c
     port/tpk_audio_launcher.c
     port/autorun.c
+    port/cardtest.c
     port/refresh_watch.c
     port/crashlog.c
     port/sdlog.c
