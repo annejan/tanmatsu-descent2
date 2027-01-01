@@ -390,6 +390,8 @@ The same changes as tanmatsu-descent 0.1.4. On the badge, 2026-12-31, test build
   The log says PASS, FAIL or SHOWS NOTHING, with the buffer's address.
 - Still no stall detector and no crash record in the release build.
 
+On the badge, 2027-01-01, by script (test build of ec22e97): 16 of 16 pictures of the game right and the briefing there, level 1 at 10.5 to 15.1 pictures a second, 45 KB of internal RAM free, no 0x106, out by Quit. Both `cardtest` steps say SHOWS NOTHING: the SPM was taken. The release build drew at 45 s. The script found the player's own pilot, because `-hogdir` is in the search path; it wrote only to its own folder.
+
 ## Lessons for the skill
 
 - `esp_cache_msync()` C2M over a whole picture holds the interrupts off in one critical section (about 1 ms); below chip revision 3 the panel's DMA is restarted from an interrupt at each refresh, and a late one is a light blue blink. `CONFIG_ESP_MM_CACHE_MSYNC_C2M_CHUNKED_OPS=y` with `..._MAX_LEN=0x4000` took Descent 1 from 25 late of 4319 refreshes to 0 of 6146. It did not help in tanmatsu-fallout (its NOTES.md, builds 10 and 11). Source: sdkconfigs/general, components/dxx/port/refresh_watch.c.
